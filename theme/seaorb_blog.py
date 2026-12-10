@@ -38,7 +38,6 @@ def load_categories(root: Path) -> list[dict]:
         out.append(
             {
                 "name": str(item["name"]),
-                "color": str(item.get("color", "#045b4c")),
                 "about": str(item.get("about", "")),
                 "slug": _slugify(str(item["name"])),
             }

@@ -102,8 +102,10 @@ html_baseurl = "https://blog.seaorb.org/"
 html_static_path = ["theme/static"]
 templates_path = ["theme/templates"]
 html_css_files = [
-    # The same fonts as www.seaorb.org.
-    "https://fonts.googleapis.com/css2?family=Mulish:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap",
+    # The same fonts, from the same address, as www.seaorb.org.
+    "https://fonts.googleapis.com/css2?family=Mulish:wght@400;500;600;700;800"
+    "&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500"
+    "&family=Roboto:wght@300;400;500;700&display=swap",
     "seaorb.css",
 ]
 html_favicon = None
@@ -112,22 +114,23 @@ html_show_sourcelink = False
 html_show_sphinx = False
 html_permalinks_icon = "#"
 
+# The look follows www.seaorb.org's design (theme/static/seaorb.css says
+# how): www's menu across the top, light only, no theme switcher. Search,
+# the archive and "Writing a post" are in the left sidebar; the feed and the
+# source are in the footer.
 html_theme_options = {
     "logo": {
         "image_light": "_static/seaorb-logo.svg",
         "image_dark": "_static/seaorb-logo.svg",
-        "text": "Blog",
-        "alt_text": "SeaOrb Blog, welcome page",
+        "alt_text": "Sea Orb home",
+        "link": "https://www.seaorb.org/",
     },
-    "navbar_align": "left",
+    "navbar_align": "right",
     "navbar_start": ["navbar-logo"],
     "navbar_center": ["seaorb/navbar-links.html"],
-    "navbar_end": ["theme-switcher", "navbar-icon-links"],
-    "navbar_persistent": ["search-button-field"],
-    "icon_links": [
-        {"name": "Atom feed", "url": "https://blog.seaorb.org/archive/atom.xml", "icon": "fa-solid fa-rss"},
-        {"name": "GitHub", "url": REPOSITORY, "icon": "fa-brands fa-github"},
-    ],
+    "navbar_end": [],
+    "navbar_persistent": [],
+    "icon_links": [],
     "article_header_start": ["seaorb/post-header.html"],
     "article_header_end": [],
     "article_footer_items": ["seaorb/post-footer.html"],
@@ -139,7 +142,7 @@ html_theme_options = {
     "footer_end": [],
     "search_bar_text": "Search posts",
     "pygments_light_style": "friendly",
-    "pygments_dark_style": "github-dark",
+    "pygments_dark_style": "friendly",
 }
 
 html_sidebars = {
@@ -148,5 +151,5 @@ html_sidebars = {
 
 html_context = {
     "repository": REPOSITORY,
-    "default_mode": "auto",
+    "default_mode": "light",
 }

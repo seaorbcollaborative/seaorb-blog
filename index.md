@@ -14,6 +14,7 @@ work.
 
 ```{postlist} 6
 :date: "%d %B %Y"
+:format: "{date}{title}"
 :excerpts:
 ```
 

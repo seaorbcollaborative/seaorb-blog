@@ -104,7 +104,7 @@ as a figure), images from other sites, video, PDF, CSV, notebooks, archives.
 2. `make build`: Sphinx treats every warning as an error; fix them.
 3. `make preview` and give the person the address,
    <http://localhost:8800/posts/<year>/<slug>/>, to read the post as readers
-   will, in light and dark mode. Wait for their OK.
+   will see it. Wait for their OK.
 
 ## 6. Commit, push, open the pull request
 
