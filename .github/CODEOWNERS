@@ -1,0 +1,14 @@
+# The owner reviews what decides how the site is built and served.
+# Posts need one approval from any other core-team member (the ruleset).
+/tools/            @weertman
+/theme/            @weertman
+/.github/          @weertman
+/.githooks/        @weertman
+/.claude/          @weertman
+/_headers          @weertman
+/conf.py           @weertman
+/requirements*.txt @weertman
+/requirements*.in  @weertman
+/Makefile          @weertman
+/LICENSE           @weertman
+/LICENSE-content.md @weertman

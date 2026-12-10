@@ -1,0 +1,8 @@
+# Build output and local tools never go into the repository.
+/.venv/
+/_build/
+__pycache__/
+*.pyc
+.DS_Store
+# Drafts live outside git; this catches a folder made here by mistake.
+/drafts/

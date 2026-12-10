@@ -1,0 +1,6 @@
+<nav class="seaorb-navbar-links" aria-label="Site">
+  <a class="nav-link{% if pagename == root_doc %} active{% endif %}" href="{{ pathto(root_doc) }}">Welcome</a>
+  <a class="nav-link{% if pagename.startswith(ablog.blog_path) %} active{% endif %}" href="{{ pathto(ablog.blog_path) }}">Archive</a>
+  <a class="nav-link{% if pagename == 'about/writing' %} active{% endif %}" href="{{ pathto('about/writing') }}">Writing a post</a>
+  <a class="nav-link" href="https://www.seaorb.org/">seaorb.org</a>
+</nav>

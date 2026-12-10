@@ -1,0 +1,5 @@
+# Authors' extra tools (make images). Regenerate requirements-dev.txt with:
+#   uv pip compile requirements-dev.in --generate-hashes --python-version 3.13 --exclude-newer <a date 7 days ago> -o requirements-dev.txt
+-c requirements.txt
+pillow
+sphinx-autobuild

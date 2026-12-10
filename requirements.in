@@ -1,0 +1,8 @@
+# What Cloudflare's build and the checks workflow install. Regenerate requirements.txt with:
+#   uv pip compile requirements.in --generate-hashes --python-version 3.13 --exclude-newer <a date 7 days ago> -o requirements.txt
+sphinx
+myst-parser
+ablog
+pydata-sphinx-theme
+sphinxcontrib-bibtex
+pyyaml

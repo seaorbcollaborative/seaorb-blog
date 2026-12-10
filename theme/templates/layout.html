@@ -1,0 +1,13 @@
+{%- extends "!layout.html" %}
+{#- The welcome page adds its hero above the page and category tiles below. #}
+{%- block docs_body %}
+  {%- if pagename == root_doc %}
+  <div class="seaorb-welcome">
+    {% include "seaorb/hero.html" %}
+    {{ super() }}
+    {% include "seaorb/tiles.html" %}
+  </div>
+  {%- else %}
+  {{ super() }}
+  {%- endif %}
+{%- endblock docs_body %}

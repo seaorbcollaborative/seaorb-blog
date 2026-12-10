@@ -1,0 +1,296 @@
+/* SeaOrb Blog: www.seaorb.org's colours and type over the PyData theme.
+   The light palette is www's own; the dark palette is new to SeaOrb. */
+
+html[data-theme="light"] {
+  --seaorb-accent: #045b4c;
+  --seaorb-accent-soft: #e5edeb;
+  --seaorb-bg: #f7faf9;
+  --seaorb-surface: #ffffff;
+  --seaorb-text: #1b1d1f;
+  --seaorb-muted: #5a5a5a;
+  --seaorb-border: #d7e1df;
+  --seaorb-hero-a: #03483d;
+  --seaorb-hero-b: #0b6f62;
+
+  --pst-color-primary: var(--seaorb-accent);
+  --pst-color-primary-bg: var(--seaorb-accent-soft);
+  --pst-color-secondary: #1f5f8b;
+  --pst-color-link: var(--seaorb-accent);
+  --pst-color-link-hover: #03483d;
+  --pst-color-background: var(--seaorb-bg);
+  --pst-color-on-background: var(--seaorb-surface);
+  --pst-color-surface: var(--seaorb-surface);
+  --pst-color-on-surface: var(--seaorb-accent-soft);
+  --pst-color-text-base: var(--seaorb-text);
+  --pst-color-text-muted: var(--seaorb-muted);
+  --pst-color-border: var(--seaorb-border);
+  --pst-color-shadow: rgba(4, 91, 76, 0.1);
+}
+
+html[data-theme="dark"] {
+  --seaorb-accent: #6cc9b5;
+  --seaorb-accent-soft: #15302b;
+  --seaorb-bg: #0b1514;
+  --seaorb-surface: #101d1b;
+  --seaorb-text: #e1eae8;
+  --seaorb-muted: #9cb0ab;
+  --seaorb-border: #23403a;
+  --seaorb-hero-a: #062a24;
+  --seaorb-hero-b: #0c4a41;
+
+  --pst-color-primary: var(--seaorb-accent);
+  --pst-color-primary-bg: var(--seaorb-accent-soft);
+  --pst-color-secondary: #8cc4e8;
+  --pst-color-link: var(--seaorb-accent);
+  --pst-color-link-hover: #9fe0d2;
+  --pst-color-background: var(--seaorb-bg);
+  --pst-color-on-background: var(--seaorb-surface);
+  --pst-color-surface: var(--seaorb-surface);
+  --pst-color-on-surface: var(--seaorb-accent-soft);
+  --pst-color-text-base: var(--seaorb-text);
+  --pst-color-text-muted: var(--seaorb-muted);
+  --pst-color-border: var(--seaorb-border);
+}
+
+html {
+  --pst-font-family-base: "Roboto", "Segoe UI", system-ui, sans-serif;
+  --pst-font-family-heading: "Mulish", "Avenir Next", "Segoe UI", sans-serif;
+  --pst-font-size-base: 17px;
+  --seaorb-display: "Mulish", "Avenir Next", "Segoe UI", sans-serif;
+}
+
+/* -- Type ------------------------------------------------------------------ */
+
+.bd-article {
+  line-height: 1.75;
+  max-width: 44rem;
+}
+.bd-article h1,
+.bd-article h2,
+.bd-article h3 {
+  font-family: var(--seaorb-display);
+  font-weight: 800;
+  color: var(--seaorb-text);
+  letter-spacing: -0.01em;
+}
+.bd-article h1 { font-size: 2.2rem; line-height: 1.2; margin-top: 0.2rem; }
+.bd-article h2 { font-size: 1.45rem; margin-top: 2.4rem; }
+.bd-article h3 { font-size: 1.15rem; }
+.bd-article p.post-summary {
+  font-size: 1.18rem;
+  line-height: 1.6;
+  color: var(--seaorb-muted);
+  margin: 0.6rem 0 1.6rem;
+}
+
+/* Uppercase, spaced labels, as on www. */
+.seaorb-kicker,
+.seaorb-cat-label,
+.seaorb-side-label {
+  font-family: var(--seaorb-display);
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+/* -- Header ---------------------------------------------------------------- */
+
+.navbar-brand img { height: 30px; }
+.navbar-brand p.title {
+  font-family: var(--seaorb-display);
+  font-weight: 800;
+  font-size: 0.82rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--seaorb-accent);
+  padding-left: 12px;
+  margin-left: 4px;
+  border-left: 1px solid var(--seaorb-border);
+}
+html[data-theme="dark"] .navbar-brand img { filter: brightness(0) invert(0.88) sepia(0.3) hue-rotate(110deg); }
+
+.seaorb-navbar-links { display: flex; gap: 1.4rem; align-items: center; }
+.seaorb-navbar-links .nav-link {
+  font-family: var(--seaorb-display);
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--seaorb-muted);
+  text-decoration: none;
+  padding: 0.3rem 0;
+  border-bottom: 2px solid transparent;
+}
+.seaorb-navbar-links .nav-link:hover,
+.seaorb-navbar-links .nav-link.active { color: var(--seaorb-accent); border-bottom-color: var(--seaorb-accent); }
+
+/* -- Category colour: one dot and one label each ---------------------------- */
+
+.seaorb-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--c, var(--seaorb-accent));
+  flex: none;
+}
+html[data-theme="dark"] .seaorb-dot { background: color-mix(in srgb, var(--c, var(--seaorb-accent)) 60%, white); }
+.seaorb-cat-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.72rem;
+  color: var(--c, var(--seaorb-accent));
+  text-decoration: none;
+}
+html[data-theme="dark"] .seaorb-cat-label { color: color-mix(in srgb, var(--c, var(--seaorb-accent)) 55%, white); }
+
+/* -- Left sidebar ---------------------------------------------------------- */
+
+.bd-sidebar-primary { font-size: 0.92rem; }
+.seaorb-side { display: flex; flex-direction: column; gap: 2px; }
+.seaorb-side a { text-decoration: none; }
+.seaorb-side-top {
+  font-family: var(--seaorb-display);
+  font-weight: 700;
+  color: var(--seaorb-text);
+  padding: 6px 10px;
+  border-radius: 9px;
+}
+.seaorb-side-top:hover,
+.seaorb-side-top.current { background: var(--seaorb-accent-soft); color: var(--seaorb-accent); }
+.seaorb-side-label { font-size: 0.66rem; color: var(--seaorb-muted); margin: 18px 0 6px 10px; }
+.seaorb-side-group summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--seaorb-display);
+  font-weight: 700;
+  color: var(--seaorb-text);
+}
+.seaorb-side-group summary::-webkit-details-marker { display: none; }
+.seaorb-side-group summary:hover { background: var(--seaorb-accent-soft); }
+.seaorb-side-name { flex: 1; }
+.seaorb-side-count {
+  font-size: 0.75rem;
+  color: var(--seaorb-muted);
+  background: var(--seaorb-surface);
+  border: 1px solid var(--seaorb-border);
+  border-radius: 999px;
+  padding: 0 7px;
+}
+.seaorb-side-group ul { list-style: none; margin: 2px 0 4px; padding: 0 0 0 28px; }
+.seaorb-side-group li a {
+  display: block;
+  padding: 4px 8px;
+  border-radius: 7px;
+  color: var(--seaorb-muted);
+  line-height: 1.35;
+}
+.seaorb-side-group li a:hover { color: var(--seaorb-accent); }
+.seaorb-side-group li a.current { color: var(--seaorb-accent); background: var(--seaorb-accent-soft); font-weight: 500; }
+.seaorb-side-all { display: block; padding: 2px 8px 8px 36px; font-size: 0.8rem; color: var(--seaorb-accent); }
+
+/* -- Post header and footer ------------------------------------------------ */
+
+.bd-header-article { margin-bottom: 0; }
+.seaorb-post-header { padding-top: 0.6rem; }
+.seaorb-byline { color: var(--seaorb-muted); font-size: 0.92rem; margin: 0.35rem 0 0; }
+.seaorb-byline a { color: inherit; }
+.seaorb-superseded {
+  background: var(--seaorb-accent-soft);
+  border-left: 3px solid var(--seaorb-accent);
+  padding: 0.5rem 0.8rem;
+  border-radius: 6px;
+  margin-top: 0.8rem;
+}
+.seaorb-post-footer { border-top: 1px solid var(--seaorb-border); margin-top: 2.5rem; padding-top: 1.2rem; font-size: 0.92rem; }
+.seaorb-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.seaorb-tags a {
+  border: 1px solid var(--seaorb-border);
+  border-radius: 999px;
+  padding: 1px 10px;
+  text-decoration: none;
+  color: var(--seaorb-muted);
+  background: var(--seaorb-surface);
+}
+.seaorb-tags a:hover { color: var(--seaorb-accent); border-color: var(--seaorb-accent); }
+.seaorb-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; }
+.seaorb-facts dt { font-weight: 700; }
+.seaorb-facts dd { margin: 0; overflow-wrap: anywhere; }
+.seaorb-correct { color: var(--seaorb-muted); }
+
+/* -- Figures --------------------------------------------------------------- */
+
+.bd-article figure img,
+.bd-article img.align-center { border-radius: 12px; }
+.bd-article figcaption { color: var(--seaorb-muted); font-size: 0.92rem; line-height: 1.5; }
+.bd-article figcaption .caption-number { font-weight: 700; color: var(--seaorb-text); }
+
+/* -- Welcome page ---------------------------------------------------------- */
+
+/* The hero carries the page's title; the article's own heading is for the
+   browser tab and search only. */
+.seaorb-welcome .bd-article > section > h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+.seaorb-hero {
+  border-radius: 18px;
+  padding: 2.6rem 2.2rem 2.2rem;
+  margin: 0.4rem 0 2rem;
+  color: #f2fbf9;
+  background:
+    radial-gradient(120% 140% at 85% 0%, rgba(160, 207, 199, 0.35) 0%, transparent 55%),
+    linear-gradient(135deg, var(--seaorb-hero-a), var(--seaorb-hero-b));
+}
+.seaorb-hero .seaorb-kicker { color: #a0cfc7; font-size: 0.72rem; margin: 0; }
+.seaorb-hero h1 {
+  font-family: var(--seaorb-display);
+  font-weight: 800;
+  font-size: 2.6rem;
+  color: #ffffff;
+  margin: 0.3rem 0 0.2rem;
+}
+.seaorb-hero-sub { font-size: 1.15rem; margin: 0; color: #d6ece8; }
+
+.seaorb-tiles { margin: 2.6rem 0 1rem; max-width: 60rem; }
+.seaorb-tiles h2 { font-family: var(--seaorb-display); font-weight: 800; font-size: 1.45rem; }
+.seaorb-tile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 14px; }
+.seaorb-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--seaorb-border);
+  background: var(--seaorb-surface);
+  text-decoration: none;
+  color: var(--seaorb-text);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.seaorb-tile:hover { border-color: var(--c); box-shadow: 0 8px 24px var(--pst-color-shadow); }
+.seaorb-tile-about { color: var(--seaorb-muted); font-size: 0.9rem; line-height: 1.45; }
+.seaorb-tile-count { font-size: 0.8rem; color: var(--seaorb-muted); margin-top: auto; }
+
+/* ABlog's post lists: the newest posts on the welcome page, and the archive. */
+.postlist { list-style: none; padding: 0; }
+.postlist .ablog-post { padding: 1rem 0 1.1rem; border-bottom: 1px solid var(--seaorb-border); }
+.postlist .ablog-post-title { font-size: 0.85rem; color: var(--seaorb-muted); margin: 0; }
+.postlist .ablog-post-title a {
+  display: block;
+  margin-top: 0.15rem;
+  font-family: var(--seaorb-display);
+  font-weight: 800;
+  font-size: 1.18rem;
+  line-height: 1.35;
+  color: var(--seaorb-text);
+  text-decoration: none;
+}
+.postlist .ablog-post-title a:hover { color: var(--seaorb-accent); }
+.bd-article .postlist p.post-summary,
+.postlist .ablog-post-excerpt { font-size: 1rem; color: var(--seaorb-muted); margin: 0.35rem 0 0; line-height: 1.6; }
+
+/* -- Footer ---------------------------------------------------------------- */
+
+.seaorb-footer { font-size: 0.85rem; color: var(--seaorb-muted); margin: 0; }

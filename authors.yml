@@ -1,0 +1,7 @@
+# Authors, keyed by GitHub login. A post's `author` field lists these keys,
+# separated by commas. Add yourself in the pull request of your first post:
+#
+#   your-github-login:
+#     name: The name to show in bylines
+#     url: https://www.seaorb.org/   (optional)
+{}

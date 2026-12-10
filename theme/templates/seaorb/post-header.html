@@ -1,0 +1,20 @@
+{#- Above a post's title: its category, date, authors and reading time. #}
+{%- if pagename in ablog %}
+{%- set post = ablog[pagename] %}
+<div class="seaorb-post-header">
+  {%- for coll in post.category %}
+    {%- set ns = namespace(color="#045b4c") %}
+    {%- for cat in seaorb_categories %}{% if cat.name == coll.name %}{% set ns.color = cat.color %}{% endif %}{% endfor %}
+    <a class="seaorb-cat-label" style="--c: {{ ns.color }}" href="{{ pathto(coll.docname) }}"><span class="seaorb-dot" aria-hidden="true"></span>{{ coll }}</a>
+  {%- endfor %}
+  <p class="seaorb-byline">
+    {%- if post.date %}<time datetime="{{ post.date.strftime('%Y-%m-%d') }}">{{ post.date.strftime(ablog.post_date_format) }}</time>{% endif %}
+    {%- if seaorb_updated %} · Updated {{ seaorb_updated }}{% endif %}
+    {%- if post.author %} · {% for a in post.author %}<a href="{{ pathto(a.docname) }}">{{ a }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}
+    {%- if seaorb_reading_minutes %} · {{ seaorb_reading_minutes }} min read{% endif %}
+  </p>
+  {%- if seaorb_superseded_by %}
+  <p class="seaorb-superseded">A newer post replaces this one: <a href="{{ pathto(seaorb_superseded_by) }}">read it here</a>.</p>
+  {%- endif %}
+</div>
+{%- endif %}

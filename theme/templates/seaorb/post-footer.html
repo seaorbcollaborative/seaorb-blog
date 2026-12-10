@@ -1,0 +1,20 @@
+{#- Below a post: its tags, its facts, and ways to correct it. #}
+{%- if pagename in ablog %}
+{%- set post = ablog[pagename] %}
+<div class="seaorb-post-footer">
+  {%- if seaorb_facts %}
+  <dl class="seaorb-facts">
+    {%- if seaorb_facts.code %}<dt>Code</dt><dd><a href="{{ seaorb_facts.code }}">{{ seaorb_facts.code }}</a></dd>{% endif %}
+    {%- if seaorb_facts.data %}<dt>Data</dt><dd><a href="{{ seaorb_facts.data }}">{{ seaorb_facts.data }}</a></dd>{% endif %}
+    {%- if seaorb_facts.doi %}<dt>DOI</dt><dd><a href="https://doi.org/{{ seaorb_facts.doi }}">{{ seaorb_facts.doi }}</a></dd>{% endif %}
+  </dl>
+  {%- endif %}
+  {%- if post.tags %}
+  <p class="seaorb-tags">{% for tag in post.tags %}<a href="{{ pathto(tag.docname) }}">{{ tag }}</a>{% endfor %}</p>
+  {%- endif %}
+  <p class="seaorb-correct">
+    Spotted a mistake? <a href="{{ repository }}/issues/new?title={{ ('About: ' ~ post.title)|urlencode }}">Open an issue</a>
+    or <a href="{{ repository }}/edit/main/{{ pagename }}.md">suggest an edit</a>.
+  </p>
+</div>
+{%- endif %}
