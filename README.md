@@ -1,46 +1,121 @@
 # SeaOrb Blog
 
-Field notes and technical reports from SeaOrb, built from this repository
+Field notes and technical reports from SeaOrb, for blog.seaorb.org. Built
 with [Sphinx](https://www.sphinx-doc.org/), [MyST Markdown](https://myst-parser.readthedocs.io/)
 and [ABlog](https://ablog.readthedocs.io/) on the
 [PyData Sphinx Theme](https://pydata-sphinx-theme.readthedocs.io/).
 
-**This repository is public. Everything pushed to it is published.** Write
-and clear a post outside git first: [CONTRIBUTING.md](CONTRIBUTING.md).
+**This repository is public: everything pushed to it is published**,
+branches, pull requests and history included, and forks and clones keep it.
+So a post is written and cleared outside git, and comes in only when it is
+ready to be seen.
 
-## Run it locally
+## Set up
 
 ```sh
-make setup      # once: Python tools in .venv, and the pre-push hook
-make preview    # http://localhost:8800, rebuilt as you edit
-make template   # the same, with the template post shown
+git clone https://github.com/seaorbcollaborative/seaorb-blog.git
+cd seaorb-blog
+make setup
+git config user.email "ID+login@users.noreply.github.com"
+```
+
+Your noreply address is under GitHub's Settings → Emails; tick "Keep my email
+addresses private" there too. The checks refuse commits with any other
+address. Then:
+
+```sh
+make preview    # the site at http://localhost:8800, rebuilt as you edit
+make check      # the checks the pre-push hook, CI and Cloudflare run
 make build      # the full build, as Cloudflare runs it
 ```
 
-## What is where
+## Writing a post
 
-| Path | What |
-| --- | --- |
-| `posts/<year>/<slug>/` | one post: `index.md`, its figures, `SOURCES.md`, `refs.bib` |
-| `posts/_template/` | the post to copy (`make post SLUG=...`) |
-| `categories.yml` | the categories, in sidebar order |
-| `authors.yml` | authors, by GitHub login |
-| `index.md`, `about/` | the welcome page and the "Writing a post" page |
-| `conf.py`, `theme/` | the site's configuration, templates, styles and extension |
-| `tools/` | the checks, the build, `make images` and `make post` |
-| `_headers` | the response headers Cloudflare Pages serves |
-| `.github/` | the checks workflow, pull request template, code owners |
-| `.claude/skills/blog-submission/` | the Claude Code skill for submitting a post |
+1. **Draft outside git**, in a private shared document.
+2. **Clear it.** Another core-team member reads the draft against the rules
+   below. The owner also clears the first three posts, and any post that
+   shows people, draws on contributors' footage, covers a partner's site, or
+   reports model training details or unpublished results.
+3. **Build it.** `make post SLUG=my-post` starts `posts/<year>/my-post/`.
+   `make images POST=posts/<year>/my-post SRC='draft/a.jpg'` resizes figures
+   and strips their metadata. `make preview` shows it.
+4. **Open a pull request.** The pre-push hook runs the checks first.
+5. **Review and merge.** Another core-team member checks the pull request
+   against the cleared draft and reads the built page, then merges. The post
+   is live within minutes. Later fixes go the same way and add a changelog
+   line.
 
-## How a post gets published
+With Claude Code, the `blog-submission` skill does steps 3 and 4.
 
-A pull request to `main`, checked and approved by another core-team member,
-then merged. Cloudflare Pages builds `main` and serves it. The site is
-static files only: no server code and no cookies, since SeaOrb's sign-in
-cookie reaches every `seaorb.org` host.
+### Rules
+
+- Nothing from admin-only or restricted sites.
+- No marine mammals in images.
+- Every person in an image identified and cleared, with consent that covers
+  a public repository.
+- No stills from contributors' footage: SeaOrb's upload terms allow them on
+  its websites and social accounts only, and promise removal on request,
+  which git cannot give.
+- No contributor's name, email, notes or exact location without their OK.
+- No personal emails, keys, tokens, home-directory paths or private host
+  names (the checks refuse the ones they recognise).
+- Each number with its unit, its uncertainty and where it comes from; after
+  each method, how you checked it; what failed; data and code at a tagged
+  release or a DOI where they exist.
+
+### The format
+
+A post is one folder, `posts/<year>/<slug>/`: `index.md`, its images, and
+`SOURCES.md` if it has images, `refs.bib` if it cites anything. The slug is
+lowercase words joined by hyphens; it is the post's address and never
+changes. The header at the top of `index.md`:
+
+| Field | Required | What |
+| --- | --- | --- |
+| `date` | yes | `YYYY-MM-DD`, in the folder's year |
+| `author` | yes | GitHub logins from `authors.yml`, separated by commas |
+| `category` | yes | exactly one, as spelled in `categories.yml` |
+| `summary` | yes | one line, 20 to 300 characters; shown under the title, in lists and in the feed |
+| `tags` | no | lowercase words, separated by commas |
+| `updated` | no | `YYYY-MM-DD` of the last real change, with a changelog line |
+| `code`, `data`, `doi` | no | links shown in the post's facts box |
+| `superseded_by` | no | the newer post, as `posts/<year>/<slug>/index` |
+
+Then exactly one `# Title`, in sentence case.
+
+- **Authors and categories** are added by the first post that needs them, in
+  the same pull request. Neither file exists until then. `authors.yml`:
+  `your-github-login:` with `name:` (and optional `url:`) under it.
+  `categories.yml`: one line `- name: Field methods` per category, in
+  sidebar order; a new category needs the owner's review.
+- **Figures**: an image file in the post's folder (JPEG, PNG, WebP, GIF or
+  SVG, at most 2400 px wide and 5 MiB, no metadata) in a `{figure}` block
+  with `:alt:` text, a `:name:` and a caption; refer to it with
+  `` {numref}`name` ``. `SOURCES.md` is a table listing each image:
+  `| File | Source | Licence | Cleared by |`.
+- **Citations**: entries in the post's `refs.bib`, keys starting with the
+  slug, cited with `` {cite:p}`key` ``, and a `## References` section holding
+  a `{bibliography}` block with `:filter: docname in docnames`.
+- **Not allowed**: raw HTML that runs or loads anything, `{raw}`, `{include}`
+  or `{math}` blocks (no math yet), images from other sites, video, PDF,
+  CSV, notebooks or archives.
+
+If something private is pushed by mistake, tell the owner at once; deleting
+the branch is not enough.
+
+## How it is built and served
+
+Cloudflare Pages builds `main` with `tools/build.sh` and serves the result
+as static files: no server code and no cookies, since SeaOrb's sign-in
+cookie reaches every `seaorb.org` host. The look follows www.seaorb.org's
+stylesheet (`theme/static/seaorb.css`); `theme/_headers` holds the response
+headers. Changes to the site itself need the owner's review (`.github/CODEOWNERS`).
 
 ## Licences
 
-The code is under the [MIT licence](LICENSE). The posts' text and figures are
-under [CC BY 4.0](LICENSE-content.md) unless marked. The SeaOrb name and logo
-are not licensed.
+The code, code excerpts in posts included, is under the [MIT licence](LICENSE).
+The posts' text and figures are under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) unless a post or
+its `SOURCES.md` marks an item otherwise: credit "SeaOrb" and link to the
+post. The SeaOrb name and logo are not licensed. By contributing you license
+your contribution on the same terms.

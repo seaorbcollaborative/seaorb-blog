@@ -1,11 +1,19 @@
 {%- extends "!layout.html" %}
-{#- The welcome page adds its hero above the page and category tiles below. #}
+{#- The front page opens with a full-width band under the menu, then lists
+    the posts, or says there are none yet. #}
+{%- block docs_navbar %}
+  {{ super() }}
+  {%- if pagename == root_doc %}
+  {% include "seaorb/hero.html" %}
+  {%- endif %}
+{%- endblock docs_navbar %}
 {%- block docs_body %}
   {%- if pagename == root_doc %}
-  <div class="seaorb-welcome">
-    {% include "seaorb/hero.html" %}
+  <div class="seaorb-front">
     {{ super() }}
-    {% include "seaorb/tiles.html" %}
+    {%- if not ablog|length %}
+    <p class="seaorb-empty">No posts yet.</p>
+    {%- endif %}
   </div>
   {%- else %}
   {{ super() }}

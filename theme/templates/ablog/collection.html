@@ -1,0 +1,26 @@
+{%- extends "page.html" %}
+{#- ABlog's list pages (all posts, one category, tag or author), laid out like
+    the front page's list of posts. Replaces ABlog's own
+    ablog/collection.html. #}
+{%- block body %}
+<section class="ablog__collection">
+  <h1>{{ header }} {{ collection }}</h1>
+  {%- if collection|length %}
+  <ul class="postlist">
+  {%- for post in collection %}
+    <li class="ablog-post">
+      <p class="ablog-post-title">
+        {%- if post.date %}{{ post.date.strftime(ablog.post_date_format) }}{% else %}Draft{% endif -%}
+        <a href="{{ post.external_link or (pathto(post.docname) ~ anchor(post)) }}">{{ post.title }}</a>
+      </p>
+      {%- if post.excerpt %}
+      <p class="post-summary">{{ post.excerpt[0].astext()|e }}</p>
+      {%- endif %}
+    </li>
+  {%- endfor %}
+  </ul>
+  {%- else %}
+  <p>No posts yet.</p>
+  {%- endif %}
+</section>
+{%- endblock body %}

@@ -1,22 +1,19 @@
 """Sphinx configuration for the SeaOrb Blog.
 
 The site is built from this folder: posts in posts/<year>/<slug>/index.md,
-the categories in categories.yml, the authors in authors.yml, and the theme in
-theme/. `make preview` builds it with live reload; tools/build.sh is the build
-Cloudflare and CI run.
-
-Set SEAORB_BLOG_TEMPLATE=1 to include posts/_template/ as a post, so the
-template can be previewed. The published site never includes it.
+the categories in categories.yml, the authors in authors.yml (each made by
+the first post that needs it), and the theme in theme/. `make preview` builds
+it with live reload; tools/build.sh is the build Cloudflare and CI run.
 """
 
-import os
 import sys
 from pathlib import Path
+
+import yaml
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "theme"))
 
-SHOW_TEMPLATE = os.environ.get("SEAORB_BLOG_TEMPLATE") == "1"
 REPOSITORY = "https://github.com/seaorbcollaborative/seaorb-blog"
 
 # -- Project -----------------------------------------------------------------
@@ -42,26 +39,19 @@ exclude_patterns = [
     ".githooks",
     "tools",
     "theme",
+    "post-template",
     "README.md",
-    "CONTRIBUTING.md",
     "CLAUDE.md",
-    "AGENTS.md",
-    "LICENSE*",
+    "LICENSE",
     "**/SOURCES.md",
 ]
-if not SHOW_TEMPLATE:
-    exclude_patterns.append("posts/_template")
 
 source_suffix = {".md": "markdown"}
 numfig = True
 numfig_format = {"figure": "Figure %s", "table": "Table %s", "code-block": "Listing %s"}
 
 # Citations, from each post's own .bib file, if any post has one.
-_bibfiles = sorted(
-    p.relative_to(ROOT).as_posix()
-    for p in ROOT.glob("posts/**/*.bib")
-    if SHOW_TEMPLATE or "_template" not in p.parts
-)
+_bibfiles = sorted(p.relative_to(ROOT).as_posix() for p in ROOT.glob("posts/**/*.bib"))
 if _bibfiles:
     extensions.append("sphinxcontrib.bibtex")
     bibtex_bibfiles = _bibfiles
@@ -82,8 +72,6 @@ blog_title = "SeaOrb Blog"
 blog_baseurl = "https://blog.seaorb.org/"
 blog_path = "archive"
 blog_post_pattern = ["posts/[0-9][0-9][0-9][0-9]/*/index.md"]
-if SHOW_TEMPLATE:
-    blog_post_pattern.append("posts/_template/index.md")
 post_date_format = "%d %B %Y"
 post_date_format_short = "%d %b %Y"
 post_auto_excerpt = 1
@@ -102,8 +90,10 @@ html_baseurl = "https://blog.seaorb.org/"
 html_static_path = ["theme/static"]
 templates_path = ["theme/templates"]
 html_css_files = [
-    # The same fonts as www.seaorb.org.
-    "https://fonts.googleapis.com/css2?family=Mulish:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap",
+    # The same fonts, from the same address, as www.seaorb.org.
+    "https://fonts.googleapis.com/css2?family=Mulish:wght@400;500;600;700;800"
+    "&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500"
+    "&family=Roboto:wght@300;400;500;700&display=swap",
     "seaorb.css",
 ]
 html_favicon = None
@@ -112,22 +102,22 @@ html_show_sourcelink = False
 html_show_sphinx = False
 html_permalinks_icon = "#"
 
+# The look follows www.seaorb.org's design (theme/static/seaorb.css says
+# how): www's menu across the top, light only, no theme switcher. The feed
+# and the source are in the footer.
 html_theme_options = {
     "logo": {
         "image_light": "_static/seaorb-logo.svg",
         "image_dark": "_static/seaorb-logo.svg",
-        "text": "Blog",
-        "alt_text": "SeaOrb Blog, welcome page",
+        "alt_text": "Sea Orb home",
+        "link": "https://www.seaorb.org/",
     },
-    "navbar_align": "left",
+    "navbar_align": "right",
     "navbar_start": ["navbar-logo"],
     "navbar_center": ["seaorb/navbar-links.html"],
-    "navbar_end": ["theme-switcher", "navbar-icon-links"],
-    "navbar_persistent": ["search-button-field"],
-    "icon_links": [
-        {"name": "Atom feed", "url": "https://blog.seaorb.org/archive/atom.xml", "icon": "fa-solid fa-rss"},
-        {"name": "GitHub", "url": REPOSITORY, "icon": "fa-brands fa-github"},
-    ],
+    "navbar_end": [],
+    "navbar_persistent": [],
+    "icon_links": [],
     "article_header_start": ["seaorb/post-header.html"],
     "article_header_end": [],
     "article_footer_items": ["seaorb/post-footer.html"],
@@ -139,14 +129,18 @@ html_theme_options = {
     "footer_end": [],
     "search_bar_text": "Search posts",
     "pygments_light_style": "friendly",
-    "pygments_dark_style": "github-dark",
+    "pygments_dark_style": "friendly",
 }
 
+# The left sidebar lists posts by category; it stays out until
+# categories.yml names one.
+_categories_file = ROOT / "categories.yml"
+_categories = _categories_file.exists() and yaml.safe_load(_categories_file.read_text(encoding="utf-8"))
 html_sidebars = {
-    "**": ["seaorb/sidebar.html"],
+    "**": ["seaorb/sidebar.html"] if _categories else [],
 }
 
 html_context = {
     "repository": REPOSITORY,
-    "default_mode": "auto",
+    "default_mode": "light",
 }

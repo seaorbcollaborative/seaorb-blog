@@ -1,16 +1,14 @@
 {#- Posts grouped by category, in categories.yml's order: each group shows
-    its three newest posts, then a link to all of them. #}
+    its three newest posts, then a link to all of them. conf.py leaves the
+    sidebar out while categories.yml is empty. #}
 <nav class="seaorb-side" aria-label="Posts by category">
-  <a class="seaorb-side-top{% if pagename == root_doc %} current{% endif %}" href="{{ pathto(root_doc) }}">Welcome</a>
-  <a class="seaorb-side-top{% if pagename == ablog.blog_path %} current{% endif %}" href="{{ pathto(ablog.blog_path) }}">All posts</a>
   <p class="seaorb-side-label">Categories</p>
   {%- for cat in seaorb_categories %}
     {%- set coll = ablog.category[cat.name] %}
     {%- set ns = namespace(open=false) %}
     {%- for post in coll %}{% if post.docname == pagename %}{% set ns.open = true %}{% endif %}{% endfor %}
-    <details class="seaorb-side-group" style="--c: {{ cat.color }}"{% if ns.open or pagename == coll.docname %} open{% endif %}>
+    <details class="seaorb-side-group"{% if ns.open or pagename == coll.docname %} open{% endif %}>
       <summary>
-        <span class="seaorb-dot" aria-hidden="true"></span>
         <span class="seaorb-side-name">{{ cat.name }}</span>
         <span class="seaorb-side-count">{{ coll|length }}</span>
       </summary>
@@ -20,8 +18,11 @@
         <li><a{% if post.docname == pagename %} class="current" aria-current="page"{% endif %} href="{{ pathto(post.docname) }}">{{ post.title }}</a></li>
         {%- endif %}{% endfor %}
       </ul>
+      {#- ABlog makes no page for a category without posts, so that one is no link. #}
+      <a class="seaorb-side-all" href="{{ pathto(coll.docname) }}">All {{ coll|length }} post{{ "" if coll|length == 1 else "s" }}</a>
+      {%- else %}
+      <span class="seaorb-side-all seaorb-side-none">No posts yet</span>
       {%- endif %}
-      <a class="seaorb-side-all" href="{{ pathto(coll.docname) }}">{% if coll|length %}All {{ coll|length }} post{{ "" if coll|length == 1 else "s" }}{% else %}No posts yet{% endif %}</a>
     </details>
   {%- endfor %}
 </nav>
