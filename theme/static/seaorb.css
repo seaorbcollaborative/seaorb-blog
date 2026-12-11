@@ -210,7 +210,7 @@ body:has(.bd-sidebar-primary.hide-on-wide) .seaorb-hero-inner {
 /* The camera on its pole, as a white line drawing: the pole stretches to
    fill the band, the head keeps its shape. Decorative only. */
 .seaorb-rig {
-  --rig-h: 3.4rem;
+  --rig-h: 3.9rem;
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
@@ -220,7 +220,7 @@ body:has(.bd-sidebar-primary.hide-on-wide) .seaorb-hero-inner {
 .seaorb-rig-pole {
   flex: 1 1 auto;
   min-width: 1.25rem;
-  height: calc(var(--rig-h) * 0.15);
+  height: calc(var(--rig-h) * 0.14);
   border: 1.5px solid currentColor;
   border-right: 0;
   border-radius: 999px 0 0 999px;
@@ -229,7 +229,7 @@ body:has(.bd-sidebar-primary.hide-on-wide) .seaorb-hero-inner {
   flex: none;
   height: var(--rig-h);
   width: auto;
-  aspect-ratio: 170 / 54;
+  aspect-ratio: 112 / 58;
   overflow: visible;
 }
 .seaorb-rig-head * {
@@ -242,10 +242,10 @@ body:has(.bd-sidebar-primary.hide-on-wide) .seaorb-hero-inner {
 }
 .seaorb-rig-head .o { fill: var(--seaorb-ocean); }
 .seaorb-rig-head .f { opacity: 0.5; }
-.seaorb-rig-head .g { fill: currentColor; fill-opacity: 0.12; }
+.seaorb-rig-head .g { fill: currentColor; fill-opacity: 0.14; fill-rule: evenodd; }
 .seaorb-rig-head .h { stroke-width: 2.2px; }
 @media (max-width: 30rem) {
-  .seaorb-rig { --rig-h: 2.5rem; }
+  .seaorb-rig { --rig-h: 2.9rem; }
 }
 
 /* -- Text ------------------------------------------------------------------- */
