@@ -219,11 +219,43 @@ body:has(.bd-sidebar-primary.hide-on-wide) .seaorb-hero-inner {
 }
 .seaorb-rig-pole {
   flex: 1 1 auto;
-  min-width: 1.25rem;
-  height: calc(var(--rig-h) * 0.14);
+  min-width: 2rem;
+  display: flex;
+  align-items: center;
+}
+.seaorb-rig-pole > span {
+  position: relative;
+  display: block;
+  min-width: 0;
   border: 1.5px solid currentColor;
   border-right: 0;
-  border-radius: 999px 0 0 999px;
+}
+.rp-cap { flex: 0 0 0.45rem; height: calc(var(--rig-h) * 0.21); border-radius: 3px 0 0 3px; }
+.rp-grip {
+  flex: 17 1 0;
+  height: calc(var(--rig-h) * 0.19);
+  background:
+    repeating-linear-gradient(45deg, rgba(238, 245, 243, 0.32) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(-45deg, rgba(238, 245, 243, 0.32) 0 1px, transparent 1px 4px);
+}
+.rp-collar { flex: 8 1 0; height: calc(var(--rig-h) * 0.17); }
+.rp-t1 { flex: 17 1 0; height: calc(var(--rig-h) * 0.15); }
+.rp-t2 { flex: 17 1 0; height: calc(var(--rig-h) * 0.135); }
+.rp-t3 { flex: 16 1 0; height: calc(var(--rig-h) * 0.12); }
+.rp-t4 { flex: 14 1 0; height: calc(var(--rig-h) * 0.11); }
+.rp-t5 { flex: 9 1 0; height: calc(var(--rig-h) * 0.1); }
+/* The lip at the end of each outer tube, where the next one slides out. */
+.rp-tube:not(.rp-t5)::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: -3px;
+  bottom: -3px;
+  right: -2px;
+  width: 4px;
+  border: 1.5px solid currentColor;
+  border-radius: 1px;
+  background: var(--seaorb-ocean);
 }
 .seaorb-rig-head {
   flex: none;
@@ -246,6 +278,7 @@ body:has(.bd-sidebar-primary.hide-on-wide) .seaorb-hero-inner {
 .seaorb-rig-head .h { stroke-width: 2.2px; }
 @media (max-width: 30rem) {
   .seaorb-rig { --rig-h: 2.9rem; }
+  .rp-t3, .rp-t4 { display: none; }
 }
 
 /* -- Text ------------------------------------------------------------------- */
