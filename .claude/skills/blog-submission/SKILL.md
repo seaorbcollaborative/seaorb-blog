@@ -8,8 +8,8 @@ description: Turn a cleared draft into a SeaOrb Blog post that meets the blog's 
 This repository is public. A push publishes at once, and forks and clones
 keep what was pushed even after it is deleted. So this skill gets a post
 right **before** anything is pushed, and stops whenever content is not
-cleared. CONTRIBUTING.md is the source of truth; if it and this skill differ,
-follow CONTRIBUTING.md and say so.
+cleared. README.md is the source of truth; if it and this skill differ,
+follow README.md and say so.
 
 Work in this order. Do not skip a step to save time.
 
@@ -59,17 +59,18 @@ another address.
 ## 4. Make the post
 
 1. Pick the slug with the person: lowercase words joined by hyphens, short,
-   permanent (it is the address). `make post SLUG=<slug>` copies the template
-   to `posts/<year>/<slug>/`.
+   permanent (it is the address). `make post SLUG=<slug>` starts
+   `posts/<year>/<slug>/index.md` from the template, dated today.
 2. Fill in the header:
    - `date`: `YYYY-MM-DD`, the publication date, in the folder's year.
    - `author`: GitHub logins, comma-separated. A login missing from
-     `authors.yml` is added in the same pull request (`name`, optional
-     `url`), with the person's OK on how their name appears.
-   - `category`: exactly one from `categories.yml`, spelled the same.
-     `categories.yml` starts empty. If none fits, add one in the same pull
-     request (a line `- name: ...`), broad enough to hold later posts; a new
-     category needs the owner's OK.
+     `authors.yml` is added in the same pull request (`login:` with `name:`
+     and optional `url:` under it; create the file if it is missing), with
+     the person's OK on how their name appears.
+   - `category`: exactly one from `categories.yml`, spelled the same. If
+     none fits, or the file is missing, add one in the same pull request (a
+     line `- name: ...`), broad enough to hold later posts; a new category
+     needs the owner's OK, and code owners make the owner review it.
    - `summary`: one line, 20 to 300 characters, saying what the post found
      or built.
    - optional: `tags` (lowercase), `updated`, `code`, `data`, `doi`,
@@ -88,13 +89,15 @@ another address.
    - each in a `{figure}` block with `:alt:` (what it shows, for a reader who
      cannot see it), `:name:` and a caption; refer to it with
      `` {numref}`name` ``.
-   - list every image in `SOURCES.md` (file, source, licence, who cleared it).
-   - delete the template's `example-diagram.svg`; every file in the folder
+   - list every image in the post's `SOURCES.md`, a table
+     `| File | Source | Licence | Cleared by |`; every image in the folder
      must be used.
-5. References: put entries in the post's `refs.bib` and cite with
+5. References, if any: entries in the post's `refs.bib`, cited with
    `` {cite:p}`key` ``. Keys are unique across the blog: prefix them with the
-   slug. With no citations, delete `refs.bib` and the References section.
-6. Changelog: one line, `- YYYY-MM-DD: first published.`
+   slug. Add a `## References` section before the changelog holding a
+   `{bibliography}` block with `:filter: docname in docnames`.
+6. Changelog: one line, `- YYYY-MM-DD: first published.` Delete the
+   template's `%` note lines once their section is written.
 
 Not allowed in a post: raw HTML that runs or loads anything, `{raw}`,
 `{include}` and `{math}` blocks (no math yet: write equations in words or
@@ -115,9 +118,9 @@ Only after the person's OK in step 5:
 1. A branch named `post/<slug>`; one commit, message `Post: <title>`.
 2. `git push -u origin post/<slug>`. The pre-push hook runs the checks; if it
    stops the push, fix and retry. Never use `--no-verify`.
-3. Open the pull request with the template filled in: who cleared the
-   content, the owner's clearance if needed, the checklist ticked only where
-   true.
+3. Open the pull request. Its description says who cleared the content,
+   the owner's clearance if needed, and that `make check` and `make build`
+   passed.
 4. Ask another core-team member to review. Never merge it yourself.
 
 ## If something private was pushed

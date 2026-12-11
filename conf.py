@@ -1,15 +1,11 @@
 """Sphinx configuration for the SeaOrb Blog.
 
 The site is built from this folder: posts in posts/<year>/<slug>/index.md,
-the categories in categories.yml, the authors in authors.yml, and the theme in
-theme/. `make preview` builds it with live reload; tools/build.sh is the build
-Cloudflare and CI run.
-
-Set SEAORB_BLOG_TEMPLATE=1 to include post-template/ as a post, so the
-template can be previewed. The published site never includes it.
+the categories in categories.yml, the authors in authors.yml (each made by
+the first post that needs it), and the theme in theme/. `make preview` builds
+it with live reload; tools/build.sh is the build Cloudflare and CI run.
 """
 
-import os
 import sys
 from pathlib import Path
 
@@ -18,7 +14,6 @@ import yaml
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "theme"))
 
-SHOW_TEMPLATE = os.environ.get("SEAORB_BLOG_TEMPLATE") == "1"
 REPOSITORY = "https://github.com/seaorbcollaborative/seaorb-blog"
 
 # -- Project -----------------------------------------------------------------
@@ -44,25 +39,19 @@ exclude_patterns = [
     ".githooks",
     "tools",
     "theme",
+    "post-template",
     "README.md",
-    "CONTRIBUTING.md",
     "CLAUDE.md",
-    "AGENTS.md",
-    "LICENSE*",
+    "LICENSE",
     "**/SOURCES.md",
 ]
-if not SHOW_TEMPLATE:
-    exclude_patterns.append("post-template")
 
 source_suffix = {".md": "markdown"}
 numfig = True
 numfig_format = {"figure": "Figure %s", "table": "Table %s", "code-block": "Listing %s"}
 
 # Citations, from each post's own .bib file, if any post has one.
-_bibfiles = sorted(
-    p.relative_to(ROOT).as_posix()
-    for p in [*ROOT.glob("posts/**/*.bib"), *(ROOT.glob("post-template/*.bib") if SHOW_TEMPLATE else [])]
-)
+_bibfiles = sorted(p.relative_to(ROOT).as_posix() for p in ROOT.glob("posts/**/*.bib"))
 if _bibfiles:
     extensions.append("sphinxcontrib.bibtex")
     bibtex_bibfiles = _bibfiles
@@ -83,8 +72,6 @@ blog_title = "SeaOrb Blog"
 blog_baseurl = "https://blog.seaorb.org/"
 blog_path = "archive"
 blog_post_pattern = ["posts/[0-9][0-9][0-9][0-9]/*/index.md"]
-if SHOW_TEMPLATE:
-    blog_post_pattern.append("post-template/index.md")
 post_date_format = "%d %B %Y"
 post_date_format_short = "%d %b %Y"
 post_auto_excerpt = 1
@@ -147,7 +134,8 @@ html_theme_options = {
 
 # The left sidebar lists posts by category; it stays out until
 # categories.yml names one.
-_categories = yaml.safe_load((ROOT / "categories.yml").read_text(encoding="utf-8")) or []
+_categories_file = ROOT / "categories.yml"
+_categories = _categories_file.exists() and yaml.safe_load(_categories_file.read_text(encoding="utf-8"))
 html_sidebars = {
     "**": ["seaorb/sidebar.html"] if _categories else [],
 }

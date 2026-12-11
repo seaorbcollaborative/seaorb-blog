@@ -1,4 +1,0 @@
-# The blog's categories, in sidebar order. Empty until the first post: a
-# post names exactly one, and the first post in a new category adds it here,
-# in the same pull request, as a line like
-#   - name: Field methods

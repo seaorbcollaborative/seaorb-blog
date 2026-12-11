@@ -1,17 +1,25 @@
 """The SeaOrb Blog's own Sphinx extension.
 
-- Reads categories.yml and authors.yml, gives ABlog the authors and the
-  templates the categories in their order.
+- Reads categories.yml and authors.yml (each made by the first post that
+  needs it), gives ABlog the authors and the templates the categories in
+  their order.
 - Puts each post's `summary` (from its header) under its title, so ABlog's
   excerpt, the cards, lists and feed all show the summary.
 - Warns about a category or author that is not listed; the build treats
   warnings as errors.
+- After the build, writes _headers, the response headers Cloudflare Pages
+  serves, from theme/_headers: the Content-Security-Policy lists the hashes
+  of the few inline scripts the pages hold. Refuses a built site holding
+  server code or a cookie read or write.
 
 tools/check.py checks the same headers before anything is built.
 """
 
 from __future__ import annotations
 
+import base64
+import hashlib
+import re
 from pathlib import Path
 
 import yaml
@@ -31,8 +39,13 @@ def _slugify(name: str) -> str:
     return slugify(name)
 
 
+def _load(path: Path):
+    # A missing file is an empty one: the first post that needs it adds it.
+    return yaml.safe_load(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
 def load_categories(root: Path) -> list[dict]:
-    data = yaml.safe_load((root / "categories.yml").read_text(encoding="utf-8")) or []
+    data = _load(root / "categories.yml") or []
     out = []
     for item in data:
         out.append(
@@ -46,7 +59,7 @@ def load_categories(root: Path) -> list[dict]:
 
 
 def load_authors(root: Path) -> dict[str, dict]:
-    data = yaml.safe_load((root / "authors.yml").read_text(encoding="utf-8")) or {}
+    data = _load(root / "authors.yml") or {}
     return {str(k): dict(v or {}) for k, v in data.items()}
 
 
@@ -169,6 +182,36 @@ def _drop_page_scripts(app: Sphinx, pagename, templatename, context, doctree) ->
         ]
 
 
+INLINE_SCRIPT = re.compile(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", re.S | re.I)
+COOKIE = re.compile(r"document\s*\.\s*cookie")
+SERVER_CODE = ("functions", "_worker.js", "_routes.json")
+
+
+def _write_headers(app: Sphinx, exc) -> None:
+    if exc is not None or app.builder.format != "html":
+        return
+    # A refusal is a warning, which the real build (-W) turns into a failure,
+    # and no _headers is written.
+    out = Path(app.outdir)
+    refused = [f"the built site holds {bad}; the blog serves static files only"
+               for bad in SERVER_CODE if (out / bad).exists()]
+    refused += [f"{page.relative_to(out)} reads or writes cookies"
+                for page in [*out.rglob("*.js"), *out.rglob("*.html")]
+                if COOKIE.search(page.read_text(encoding="utf-8", errors="replace"))]
+    for what in refused:
+        logger.warning(what)
+    if refused:
+        return
+    hashes = set()
+    for page in out.rglob("*.html"):
+        for body in INLINE_SCRIPT.findall(page.read_text(encoding="utf-8")):
+            digest = hashlib.sha256(body.encode("utf-8")).digest()
+            hashes.add("'sha256-" + base64.b64encode(digest).decode() + "'")
+    template = (Path(app.confdir) / "theme" / "_headers").read_text(encoding="utf-8")
+    (out / "_headers").write_text(template.replace("{SCRIPT_HASHES}", " ".join(sorted(hashes))), encoding="utf-8")
+    logger.info(f"_headers written, {len(hashes)} inline script hash(es)")
+
+
 def setup(app: Sphinx) -> dict:
     # After ABlog's own config-inited handler, which sets matched_blog_posts.
     app.connect("config-inited", _config_inited, priority=600)
@@ -178,4 +221,5 @@ def setup(app: Sphinx) -> dict:
     app.connect("html-page-context", _page_context)
     # After the theme's own handler, which adds the script (priority 500).
     app.connect("html-page-context", _drop_page_scripts, priority=900)
+    app.connect("build-finished", _write_headers)
     return {"parallel_read_safe": True, "parallel_write_safe": True}

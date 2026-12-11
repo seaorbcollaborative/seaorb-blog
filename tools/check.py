@@ -327,6 +327,10 @@ DIRECTIVE_REF = re.compile(r"^([ \t]*)(`{3,}|:{3,})\s*\{(figure|image)\}\s+(\S+)
 
 
 def load_yaml(source, path: str, problems: Problems):
+    # categories.yml and authors.yml start missing: the first post that
+    # needs one adds it.
+    if path not in source.paths():
+        return None
     try:
         return yaml.safe_load(source.read(path).decode("utf-8"))
     except (KeyError, FileNotFoundError, subprocess.CalledProcessError):
@@ -398,10 +402,10 @@ def check_header(index, text, folder, categories, authors, template, problems) -
         problems.add(index, f"the header has an unknown field {key!r}")
 
     when = head.get("date")
-    if when is not None:
+    if when is not None and not template:
         if not isinstance(when, date) and not ISO_DATE.match(str(when)):
-            problems.add(index, "date must be YYYY-MM-DD")
-        elif not template and str(when)[:4] != folder.split("/")[1]:
+            problems.add(index, f"date {when!r} is not a date written YYYY-MM-DD")
+        elif str(when)[:4] != folder.split("/")[1]:
             problems.add(index, f"date {when} is not in the folder's year")
     if head.get("updated") is not None and not ISO_DATE.match(str(head["updated"])):
         problems.add(index, "updated must be YYYY-MM-DD")
