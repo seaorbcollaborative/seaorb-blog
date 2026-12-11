@@ -8,8 +8,6 @@ is ready to be seen.
 Posts come from SeaOrb's core team. Anyone may open an issue or propose a
 small fix by pull request; a maintainer approves its checks before they run.
 
-<!-- writing-start -->
-
 ## The steps
 
 1. **Draft outside git.** Write the text and gather the figures in a
@@ -20,7 +18,7 @@ small fix by pull request; a maintainer approves its checks before they run.
    contributors' footage, covers a partner's site, or reports model training
    details or unpublished results.
 3. **Build it locally.** `make post SLUG=my-post` starts
-   `posts/<year>/my-post/` from the template. `make images` resizes the
+   `posts/<year>/my-post/` from the template in `post-template/`. `make images` resizes the
    figures and strips their metadata. `make preview` shows the site at
    <http://localhost:8800> with live reload.
 4. **Push and open a pull request.** The pre-push hook runs the checks first.
@@ -68,11 +66,10 @@ The header at the top of `index.md`:
 | --- | --- | --- |
 | `date` | yes | `YYYY-MM-DD`, in the folder's year |
 | `author` | yes | GitHub logins from `authors.yml`, separated by commas |
-| `category` | yes | exactly one, spelled as in `categories.yml` |
-| `summary` | yes | one line, 20 to 300 characters; shown under the title, on cards and in the feed |
+| `category` | yes | exactly one, spelled as in `categories.yml`; the first post in a new category adds it there, in the same pull request |
+| `summary` | yes | one line, 20 to 300 characters; shown under the title, in lists and in the feed |
 | `tags` | no | lowercase words, separated by commas |
 | `updated` | no | `YYYY-MM-DD` of the last real change; add a changelog line too |
-| `highlight` | no | 1 to 4, a place on the welcome page |
 | `code`, `data`, `doi` | no | links shown in the post's facts box |
 | `superseded_by` | no | the newer post, as `posts/<year>/<slug>/index` |
 

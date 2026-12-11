@@ -1,9 +1,9 @@
 ---
 date: 2026-12-10
 author: your-github-login
-category: Field methods
+category: One category from categories.yml
 tags: example, template
-summary: One or two sentences, at most 300 characters, that say what the post found or built. They show under the title, on cards, in lists and in the feed.
+summary: One or two sentences, at most 300 characters, that say what the post found or built. They show under the title, in lists and in the feed.
 ---
 
 # A title in sentence case that says what the post shows

@@ -21,11 +21,11 @@ make build      # the full build, as Cloudflare runs it
 
 | Path | What |
 | --- | --- |
-| `posts/<year>/<slug>/` | one post: `index.md`, its figures, `SOURCES.md`, `refs.bib` |
-| `posts/_template/` | the post to copy (`make post SLUG=...`) |
-| `categories.yml` | the categories, in sidebar order |
-| `authors.yml` | authors, by GitHub login |
-| `index.md`, `about/` | the welcome page and the "Writing a post" page |
+| `posts/<year>/<slug>/` | one post: `index.md`, its figures, `SOURCES.md`, `refs.bib` (none yet) |
+| `post-template/` | the post to copy (`make post SLUG=...`); never published |
+| `categories.yml` | the categories, in sidebar order; empty until the first post |
+| `authors.yml` | authors, by GitHub login; each adds themselves with their first post |
+| `index.md` | the front page: the list of posts |
 | `conf.py`, `theme/` | the site's configuration, templates, styles and extension |
 | `tools/` | the checks, the build, `make images` and `make post` |
 | `_headers` | the response headers Cloudflare Pages serves |

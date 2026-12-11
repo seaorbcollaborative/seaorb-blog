@@ -88,19 +88,19 @@ class PostSummary(SphinxTransform):
         title_index = next((i for i, c in enumerate(section.children) if isinstance(c, nodes.title)), -1)
         section.insert(title_index + 1, para)
 
+        if self.env.docname.startswith("post-template"):
+            return
         categories = {c["name"] for c in self.app.seaorb_categories}
         category = fields.get("category", "").strip()
         if category not in categories:
             logger.warning(f"category {category!r} is not in categories.yml", location=self.env.docname)
-        if self.env.docname.startswith("posts/_template"):
-            return
         for handle in (a.strip() for a in fields.get("author", "").split(",")):
             if handle not in self.app.seaorb_authors:
                 logger.warning(f"author {handle!r} is not in authors.yml", location=self.env.docname)
 
 
 class PostsInToctree(SphinxTransform):
-    """Put every post in a hidden toctree on the welcome page.
+    """Put every post in a hidden toctree on the front page.
 
     Sphinx numbers figures only in documents reached through a toctree, and
     ABlog makes posts orphans. The sidebar and lists come from ABlog, so this
@@ -130,7 +130,7 @@ class PostsInToctree(SphinxTransform):
 
 
 def _outdated(app: Sphinx, env, added, changed, removed) -> list[str]:
-    # A post added or removed changes the welcome page's hidden toctree.
+    # A post added or removed changes the front page's hidden toctree.
     posts = set(app.config.matched_blog_posts)
     return [app.config.root_doc] if posts & (set(added) | set(removed)) else []
 

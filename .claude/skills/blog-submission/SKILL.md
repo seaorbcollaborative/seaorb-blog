@@ -66,12 +66,14 @@ another address.
    - `author`: GitHub logins, comma-separated. A login missing from
      `authors.yml` is added in the same pull request (`name`, optional
      `url`), with the person's OK on how their name appears.
-   - `category`: exactly one from `categories.yml`, spelled the same. If none
-     fits, use the nearest and say so; a new category needs the owner.
+   - `category`: exactly one from `categories.yml`, spelled the same.
+     `categories.yml` starts empty. If none fits, add one in the same pull
+     request (a line `- name: ...`), broad enough to hold later posts; a new
+     category needs the owner's OK.
    - `summary`: one line, 20 to 300 characters, saying what the post found
      or built.
-   - optional: `tags` (lowercase), `updated`, `highlight` (1 to 4, only if
-     the person asks), `code`, `data`, `doi`, `superseded_by`.
+   - optional: `tags` (lowercase), `updated`, `code`, `data`, `doi`,
+     `superseded_by`.
 3. Write the body from the draft:
    - exactly one `# Title`, sentence case, saying what the post shows;
    - the template's sections where they fit: what we did, what we found,

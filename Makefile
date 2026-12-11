@@ -10,7 +10,7 @@ help:
 	@echo "make setup               one-time: tools in .venv, the pre-push hook"
 	@echo "make preview             the site with live reload, http://localhost:$(PORT)"
 	@echo "make template            the same, with the template post included"
-	@echo "make post SLUG=my-post   start posts/<year>/my-post/ from the template"
+	@echo "make post SLUG=my-post   start posts/<year>/my-post/ from post-template/"
 	@echo "make images POST=posts/2026/my-post SRC='draft/a.jpg draft/b.png'"
 	@echo "make check               the checks the pre-push hook, CI and Cloudflare run"
 	@echo "make build               the full build, as Cloudflare runs it"

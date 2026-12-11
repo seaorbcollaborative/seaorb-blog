@@ -5,13 +5,15 @@ the categories in categories.yml, the authors in authors.yml, and the theme in
 theme/. `make preview` builds it with live reload; tools/build.sh is the build
 Cloudflare and CI run.
 
-Set SEAORB_BLOG_TEMPLATE=1 to include posts/_template/ as a post, so the
+Set SEAORB_BLOG_TEMPLATE=1 to include post-template/ as a post, so the
 template can be previewed. The published site never includes it.
 """
 
 import os
 import sys
 from pathlib import Path
+
+import yaml
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "theme"))
@@ -50,7 +52,7 @@ exclude_patterns = [
     "**/SOURCES.md",
 ]
 if not SHOW_TEMPLATE:
-    exclude_patterns.append("posts/_template")
+    exclude_patterns.append("post-template")
 
 source_suffix = {".md": "markdown"}
 numfig = True
@@ -59,8 +61,7 @@ numfig_format = {"figure": "Figure %s", "table": "Table %s", "code-block": "List
 # Citations, from each post's own .bib file, if any post has one.
 _bibfiles = sorted(
     p.relative_to(ROOT).as_posix()
-    for p in ROOT.glob("posts/**/*.bib")
-    if SHOW_TEMPLATE or "_template" not in p.parts
+    for p in [*ROOT.glob("posts/**/*.bib"), *(ROOT.glob("post-template/*.bib") if SHOW_TEMPLATE else [])]
 )
 if _bibfiles:
     extensions.append("sphinxcontrib.bibtex")
@@ -83,7 +84,7 @@ blog_baseurl = "https://blog.seaorb.org/"
 blog_path = "archive"
 blog_post_pattern = ["posts/[0-9][0-9][0-9][0-9]/*/index.md"]
 if SHOW_TEMPLATE:
-    blog_post_pattern.append("posts/_template/index.md")
+    blog_post_pattern.append("post-template/index.md")
 post_date_format = "%d %B %Y"
 post_date_format_short = "%d %b %Y"
 post_auto_excerpt = 1
@@ -115,9 +116,8 @@ html_show_sphinx = False
 html_permalinks_icon = "#"
 
 # The look follows www.seaorb.org's design (theme/static/seaorb.css says
-# how): www's menu across the top, light only, no theme switcher. Search,
-# the archive and "Writing a post" are in the left sidebar; the feed and the
-# source are in the footer.
+# how): www's menu across the top, light only, no theme switcher. The feed
+# and the source are in the footer.
 html_theme_options = {
     "logo": {
         "image_light": "_static/seaorb-logo.svg",
@@ -145,8 +145,11 @@ html_theme_options = {
     "pygments_dark_style": "friendly",
 }
 
+# The left sidebar lists posts by category; it stays out until
+# categories.yml names one.
+_categories = yaml.safe_load((ROOT / "categories.yml").read_text(encoding="utf-8")) or []
 html_sidebars = {
-    "**": ["seaorb/sidebar.html"],
+    "**": ["seaorb/sidebar.html"] if _categories else [],
 }
 
 html_context = {

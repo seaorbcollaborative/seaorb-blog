@@ -177,7 +177,7 @@ html .bd-header .pst-navbar-icon.primary-toggle .fa-bars { display: none; }
 html .bd-header .pst-navbar-icon.primary-toggle::after { content: "Menu"; }
 html .bd-header .pst-navbar-icon.secondary-toggle { order: 11; margin-left: 0.6rem; }
 
-/* -- Welcome band: www's deep-ocean page opening ---------------------------- */
+/* -- Front-page band: www's deep-ocean page opening ------------------------- */
 
 .seaorb-hero {
   background: var(--seaorb-ocean);
@@ -185,6 +185,13 @@ html .bd-header .pst-navbar-icon.secondary-toggle { order: 11; margin-left: 0.6r
 }
 .seaorb-hero-inner {
   padding: clamp(2.4rem, 5vw, 4rem) clamp(1.25rem, 4vw, 3.5rem) clamp(2rem, 4vw, 3rem);
+}
+/* With no left sidebar the post column is centred; the band's text sits on
+   the same left edge. */
+body:has(.bd-sidebar-primary.hide-on-wide) .seaorb-hero-inner {
+  max-width: 50rem;
+  margin: 0 auto;
+  padding-inline: 1rem;
 }
 .seaorb-hero-title {
   margin: 0;
@@ -215,8 +222,7 @@ html .bd-header .pst-navbar-icon.secondary-toggle { order: 11; margin-left: 0.6r
 }
 .bd-article h1,
 .bd-article h2,
-.bd-article h3,
-.seaorb-tiles h2 {
+.bd-article h3 {
   font-family: var(--seaorb-editorial);
   color: var(--seaorb-accent);
   text-wrap: balance;
@@ -228,8 +234,7 @@ html .bd-header .pst-navbar-icon.secondary-toggle { order: 11; margin-left: 0.6r
   line-height: 1.06;
   letter-spacing: -0.03em;
 }
-.bd-article h2,
-.seaorb-tiles h2 {
+.bd-article h2 {
   margin: 2.8rem 0 0.8rem;
   font-size: clamp(1.6rem, 2.5vw, 2.1rem);
   font-weight: 500;
@@ -303,27 +308,7 @@ html .bd-header .pst-navbar-icon.secondary-toggle { order: 11; margin-left: 0.6r
 }
 .seaorb-side { display: flex; flex-direction: column; gap: 2px; }
 .seaorb-side a { text-decoration: none; }
-.seaorb-side .bd-search {
-  margin: 0 0 1rem;
-  border: 1px solid var(--seaorb-border);
-  border-radius: 6px;
-  background: var(--seaorb-white);
-}
-.seaorb-side .search-button__kbd-shortcut { display: none; }
-.seaorb-side-top {
-  padding: 0.4rem 0.7rem;
-  border-radius: 6px;
-  font-family: var(--seaorb-display);
-  font-weight: 600;
-  color: var(--seaorb-muted);
-}
-.seaorb-side-top:hover { color: var(--seaorb-accent); }
-.seaorb-side-top.current {
-  background: var(--seaorb-current-bg);
-  color: var(--seaorb-accent-dark);
-  font-weight: 700;
-}
-.seaorb-side-label { margin: 1.3rem 0 0.4rem 0.7rem; color: var(--seaorb-muted); }
+.seaorb-side-label { margin: 0.2rem 0 0.4rem 0.7rem; color: var(--seaorb-muted); }
 .seaorb-side-group summary {
   display: flex;
   align-items: center;
@@ -389,7 +374,6 @@ html .bd-header .pst-navbar-icon.secondary-toggle { order: 11; margin-left: 0.6r
   color: var(--seaorb-accent);
 }
 .seaorb-side-none { color: var(--seaorb-muted); font-weight: 600; }
-.seaorb-side-rule { margin: 1rem 0.7rem; border: 0; border-top: 1px solid var(--seaorb-border); }
 
 /* -- Post header and footer -------------------------------------------------- */
 
@@ -476,11 +460,11 @@ html .bd-header .pst-navbar-icon.secondary-toggle { order: 11; margin-left: 0.6r
   border-left: 3px solid var(--pst-color-info);
 }
 
-/* -- Welcome page ------------------------------------------------------------ */
+/* -- Front page ------------------------------------------------------------- */
 
-/* The band above carries the page's name; the article's own heading is for
-   the browser tab and screen readers. */
-.seaorb-welcome .bd-article > section > h1 {
+/* The band above carries the blog's name; the page's own heading is for the
+   browser tab and screen readers. */
+.seaorb-front .bd-article > section > h1 {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -488,72 +472,15 @@ html .bd-header .pst-navbar-icon.secondary-toggle { order: 11; margin-left: 0.6r
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
-.seaorb-welcome .bd-article > section > p:first-of-type {
-  margin: 0.6rem 0 0.4rem;
-  max-width: 40ch;
-  font-family: var(--seaorb-editorial);
-  font-size: clamp(1.3rem, 2.2vw, 1.6rem);
-  line-height: 1.45;
-  letter-spacing: -0.014em;
-  color: var(--seaorb-text);
-}
-
-/* Category cards: www's portal card. */
-.seaorb-tiles { margin: 1rem 0 2rem; }
-.seaorb-tile-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-  gap: 1rem;
-}
-.seaorb-tile {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  padding: 1.25rem 3rem 1.3rem 1.25rem;
-  border: 1px solid var(--seaorb-border);
-  border-top: 3px solid var(--seaorb-border);
-  border-radius: 8px;
-  background: var(--seaorb-white);
-  color: var(--seaorb-text);
-  text-decoration: none;
-  transition: border-color 160ms var(--seaorb-ease), background-color 160ms var(--seaorb-ease);
-}
-.seaorb-tile::after {
-  position: absolute;
-  top: 1.2rem;
-  right: 1.2rem;
-  content: "→";
-  font-family: var(--seaorb-display);
+.seaorb-empty {
+  margin: 0.5rem 0 2rem;
   font-size: 1.05rem;
-  color: var(--seaorb-seafoam);
-  transition: transform 180ms var(--seaorb-ease), color 180ms var(--seaorb-ease);
-}
-a.seaorb-tile:hover { border-top-color: var(--seaorb-accent); background: var(--seaorb-bg); text-decoration: none; }
-a.seaorb-tile:hover::after { color: var(--seaorb-accent); transform: translateX(3px); }
-.seaorb-tile--empty { background: transparent; }
-.seaorb-tile--empty::after { content: none; }
-.seaorb-tile--empty .seaorb-tile-name { color: var(--seaorb-muted); }
-.seaorb-tile-name {
-  font-family: var(--seaorb-editorial);
-  font-size: 1.3rem;
-  font-weight: 500;
-  line-height: 1.2;
-  letter-spacing: -0.015em;
-  color: var(--seaorb-accent);
-}
-.seaorb-tile-about { font-size: 0.92rem; line-height: 1.5; color: var(--seaorb-muted); }
-.seaorb-tile-count {
-  margin-top: auto;
-  padding-top: 0.3rem;
-  font-family: var(--seaorb-display);
-  font-size: 0.78rem;
-  font-weight: 700;
   color: var(--seaorb-muted);
 }
 
-/* ABlog's post lists: the newest posts on the welcome page, and the archive. */
+/* ABlog's post lists: the front page, and the archive, category and tag pages. */
 .postlist { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--seaorb-border); }
+.postlist:not(:has(li)) { display: none; }
 .bd-article .postlist li.ablog-post { margin: 0; padding: 1.3rem 0 1.35rem; border-bottom: 1px solid var(--seaorb-border); }
 .bd-article .postlist p.ablog-post-title {
   margin: 0;

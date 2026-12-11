@@ -1,14 +1,4 @@
-# The blog's categories, in sidebar order. A post names exactly one, spelled
-# as here. Add a category only when it would hold three posts.
-- name: 360 cameras & rigs
-  about: The cameras, housings and rigs we dive with, and how we set them up.
-- name: Field methods
-  about: How we survey underwater, and what works on a dive.
-- name: Models & evaluation
-  about: Labels, models, and how we measure them against people.
-- name: Software & infrastructure
-  about: The pipeline, the web tools and the systems behind them.
-- name: Data & releases
-  about: Datasets we release, and how to use them.
-- name: News
-  about: Project news, talks and partners.
+# The blog's categories, in sidebar order. Empty until the first post: a
+# post names exactly one, and the first post in a new category adds it here,
+# in the same pull request, as a line like
+#   - name: Field methods

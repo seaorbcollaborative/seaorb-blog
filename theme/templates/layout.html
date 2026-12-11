@@ -1,6 +1,6 @@
 {%- extends "!layout.html" %}
-{#- The welcome page opens with a full-width band under the menu, and shows
-    the category cards below its article. #}
+{#- The front page opens with a full-width band under the menu, then lists
+    the posts, or says there are none yet. #}
 {%- block docs_navbar %}
   {{ super() }}
   {%- if pagename == root_doc %}
@@ -9,9 +9,11 @@
 {%- endblock docs_navbar %}
 {%- block docs_body %}
   {%- if pagename == root_doc %}
-  <div class="seaorb-welcome">
+  <div class="seaorb-front">
     {{ super() }}
-    {% include "seaorb/tiles.html" %}
+    {%- if not ablog|length %}
+    <p class="seaorb-empty">No posts yet.</p>
+    {%- endif %}
   </div>
   {%- else %}
   {{ super() }}

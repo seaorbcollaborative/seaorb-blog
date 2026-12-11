@@ -31,10 +31,12 @@ ROOT = Path(__file__).resolve().parent.parent
 MAX_BYTES = 5 * 1024 * 1024
 MAX_WIDTH = 2400
 SUMMARY_MAX = 300
-HIGHLIGHT_SLOTS = range(1, 5)
 
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg"}
 POST_EXT = IMAGE_EXT | {".md", ".bib"}
+# The post authors copy; checked like a post, but its header names no real
+# author or category.
+TEMPLATE_DIR = "post-template"
 SITE_EXT = {".md", ".yml", ".yaml", ".py", ".txt", ".in", ".html", ".css", ".svg", ".bib", ".sh"}
 SITE_NAMES = {"Makefile", "LICENSE", "_headers", "CODEOWNERS", "pre-push", ".gitignore", ".gitattributes"}
 TEXT_EXT = {".md", ".yml", ".yaml", ".py", ".txt", ".in", ".html", ".css", ".js", ".bib", ".sh", ".svg"}
@@ -43,7 +45,7 @@ TEXT_EXT = {".md", ".yml", ".yaml", ".py", ".txt", ".in", ".html", ".css", ".js"
 SERVER_CODE = {"functions", "_worker.js", "_routes.json", "_redirects", "wrangler.toml", "wrangler.json", "wrangler.jsonc"}
 
 FRONT_KEYS_REQUIRED = {"date", "author", "category", "summary"}
-FRONT_KEYS_OPTIONAL = {"tags", "updated", "highlight", "code", "data", "doi", "superseded_by"}
+FRONT_KEYS_OPTIONAL = {"tags", "updated", "code", "data", "doi", "superseded_by"}
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 TAG = re.compile(r"^[a-z0-9]+(?:[ -][a-z0-9]+)*$")
 ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -140,7 +142,7 @@ def git(*args: str, cwd: Path = ROOT) -> bytes:
 def check_file(path: str, data: bytes, is_link: bool, problems: Problems) -> None:
     p = PurePosixPath(path)
     ext = p.suffix.lower()
-    in_posts = p.parts[0] == "posts"
+    in_posts = p.parts[0] in ("posts", TEMPLATE_DIR)
 
     if is_link:
         problems.add(path, "a symbolic link; links are not allowed")
@@ -342,15 +344,18 @@ def check_posts(source, problems: Problems) -> None:
     folders: dict[str, list[str]] = {}
     for path in paths:
         parts = PurePosixPath(path).parts
+        if parts[0] == TEMPLATE_DIR:
+            if len(parts) != 2:
+                problems.add(path, f"no subfolders in {TEMPLATE_DIR}/")
+                continue
+            folders.setdefault(TEMPLATE_DIR, []).append(path)
+            continue
         if parts[0] != "posts":
             continue
         if len(parts) == 2:
             problems.add(path, "a file directly in posts/; posts are folders posts/<year>/<slug>/")
             continue
         year = parts[1]
-        if year == "_template":
-            folders.setdefault("posts/_template", []).append(path)
-            continue
         if not re.fullmatch(r"\d{4}", year) or len(parts) != 4:
             problems.add(path, "not in a post folder posts/<year>/<slug>/ (no subfolders)")
             continue
@@ -358,10 +363,9 @@ def check_posts(source, problems: Problems) -> None:
             problems.add(path, "a post folder's name must be lowercase words joined by hyphens")
         folders.setdefault(f"posts/{year}/{parts[2]}", []).append(path)
 
-    highlights: dict[int, str] = {}
     slugs: dict[str, str] = {}
     for folder, files in sorted(folders.items()):
-        template = folder == "posts/_template"
+        template = folder == TEMPLATE_DIR
         index = f"{folder}/index.md"
         if index not in files:
             problems.add(folder, "a post folder needs index.md")
@@ -371,11 +375,11 @@ def check_posts(source, problems: Problems) -> None:
             problems.add(folder, f"the same name as {slugs[slug]}; each post needs its own")
         slugs[slug] = folder
         text = source.read(index).decode("utf-8", "replace")
-        check_header(index, text, folder, categories, authors, highlights, template, problems)
+        check_header(index, text, folder, categories, authors, template, problems)
         check_images(folder, files, text, source, problems)
 
 
-def check_header(index, text, folder, categories, authors, highlights, template, problems) -> None:
+def check_header(index, text, folder, categories, authors, template, problems) -> None:
     m = FRONT.match(text)
     if not m:
         problems.add(index, "needs a header between --- lines at the top")
@@ -401,7 +405,7 @@ def check_header(index, text, folder, categories, authors, highlights, template,
             problems.add(index, f"date {when} is not in the folder's year")
     if head.get("updated") is not None and not ISO_DATE.match(str(head["updated"])):
         problems.add(index, "updated must be YYYY-MM-DD")
-    if "category" in head and str(head["category"]) not in categories:
+    if "category" in head and not template and str(head["category"]) not in categories:
         problems.add(index, f"category {head['category']!r} is not in categories.yml (one category, spelled as there)")
     if "author" in head and not template:
         for handle in (a.strip() for a in str(head["author"]).split(",")):
@@ -418,14 +422,6 @@ def check_header(index, text, folder, categories, authors, highlights, template,
         for tag in (str(t).strip() for t in items):
             if not TAG.match(tag):
                 problems.add(index, f"tag {tag!r}: tags are lowercase words")
-    if head.get("highlight") is not None and not template:
-        slot = head["highlight"]
-        if not isinstance(slot, int) or slot not in HIGHLIGHT_SLOTS:
-            problems.add(index, "highlight must be 1, 2, 3 or 4")
-        elif slot in highlights:
-            problems.add(index, f"highlight {slot} is already {highlights[slot]}'s")
-        else:
-            highlights[slot] = folder
     for key in ("code", "data"):
         if head.get(key) and not str(head[key]).startswith("https://"):
             problems.add(index, f"{key} must be an https:// link")

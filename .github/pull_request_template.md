@@ -13,5 +13,5 @@
 
 ## For a change to the site
 
-- [ ] `make build` passes, and I looked at the welcome page, a post and the archive
+- [ ] `make build` passes, and I looked at the front page and the post
 - [ ] No server code, cookies, outside scripts or new third-party requests

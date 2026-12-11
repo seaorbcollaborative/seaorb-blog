@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Start a post: copy posts/_template/ to posts/<year>/<slug>/.
+"""Start a post: copy post-template/ to posts/<year>/<slug>/.
 
     python tools/new_post.py my-post-name
 
@@ -24,7 +24,7 @@ def main(argv):
     if dest.exists():
         print(f"{dest.relative_to(ROOT)} already exists", file=sys.stderr)
         return 1
-    shutil.copytree(ROOT / "posts" / "_template", dest)
+    shutil.copytree(ROOT / "post-template", dest)
     index = dest / "index.md"
     text = index.read_text(encoding="utf-8")
     text = re.sub(r"^date: .*$", f"date: {today.isoformat()}", text, count=1, flags=re.M)

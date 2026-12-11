@@ -1,9 +1,7 @@
-{#- Search, then posts grouped by category, in categories.yml's order: each group shows
-    its three newest posts, then a link to all of them. #}
+{#- Posts grouped by category, in categories.yml's order: each group shows
+    its three newest posts, then a link to all of them. conf.py leaves the
+    sidebar out while categories.yml is empty. #}
 <nav class="seaorb-side" aria-label="Posts by category">
-  {% include "components/search-field.html" %}
-  <a class="seaorb-side-top{% if pagename == root_doc %} current{% endif %}" href="{{ pathto(root_doc) }}">Welcome</a>
-  <a class="seaorb-side-top{% if pagename == ablog.blog_path %} current{% endif %}" href="{{ pathto(ablog.blog_path) }}">All posts</a>
   <p class="seaorb-side-label">Categories</p>
   {%- for cat in seaorb_categories %}
     {%- set coll = ablog.category[cat.name] %}
@@ -20,14 +18,11 @@
         <li><a{% if post.docname == pagename %} class="current" aria-current="page"{% endif %} href="{{ pathto(post.docname) }}">{{ post.title }}</a></li>
         {%- endif %}{% endfor %}
       </ul>
-      {%- endif %}
-      {%- if coll|length %}
+      {#- ABlog makes no page for a category without posts, so that one is no link. #}
       <a class="seaorb-side-all" href="{{ pathto(coll.docname) }}">All {{ coll|length }} post{{ "" if coll|length == 1 else "s" }}</a>
       {%- else %}
       <span class="seaorb-side-all seaorb-side-none">No posts yet</span>
       {%- endif %}
     </details>
   {%- endfor %}
-  <hr class="seaorb-side-rule">
-  <a class="seaorb-side-top{% if pagename == 'about/writing' %} current{% endif %}" href="{{ pathto('about/writing') }}">Writing a post</a>
 </nav>
