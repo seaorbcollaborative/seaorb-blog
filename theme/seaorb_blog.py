@@ -7,8 +7,10 @@
   excerpt, the cards, lists and feed all show the summary.
 - Warns about a category or author that is not listed; the build treats
   warnings as errors.
-- After the build, writes _headers, the response headers Cloudflare Pages
-  serves, from theme/_headers: the Content-Security-Policy lists the hashes
+- After the build, writes /404.html, the page Cloudflare Pages serves for
+  an address that does not exist (without it Pages serves the front page,
+  status 200), and _headers, the response headers Pages serves, from
+  theme/_headers: the Content-Security-Policy lists the hashes
   of the few inline scripts the pages hold. Refuses a built site holding
   server code or a cookie read or write.
 
@@ -20,6 +22,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import re
+import shutil
 from pathlib import Path
 
 import yaml
@@ -185,6 +188,21 @@ def _drop_page_scripts(app: Sphinx, pagename, templatename, context, doctree) ->
 INLINE_SCRIPT = re.compile(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", re.S | re.I)
 COOKIE = re.compile(r"document\s*\.\s*cookie")
 SERVER_CODE = ("functions", "_worker.js", "_routes.json")
+# Relative links in the not-found page, which is served at any depth.
+RELATIVE_LINK = re.compile(r'\b(href|src|action|data-content_root)="(?:\.\./)+')
+CANONICAL = re.compile(r'<link rel="canonical"[^>]*>\s*')
+
+
+def _write_not_found(out: Path) -> None:
+    # dirhtml writes the page as 404/index.html, one level down; Pages wants
+    # it at the top, with links that work from any address.
+    built = out / "404" / "index.html"
+    if not built.exists():
+        return
+    html = RELATIVE_LINK.sub(lambda m: f'{m.group(1)}="/', built.read_text(encoding="utf-8"))
+    html = CANONICAL.sub("", html)  # it names /404/, which is not kept
+    (out / "404.html").write_text(html, encoding="utf-8")
+    shutil.rmtree(out / "404")
 
 
 def _write_headers(app: Sphinx, exc) -> None:
@@ -202,6 +220,7 @@ def _write_headers(app: Sphinx, exc) -> None:
         logger.warning(what)
     if refused:
         return
+    _write_not_found(out)
     hashes = set()
     for page in out.rglob("*.html"):
         for body in INLINE_SCRIPT.findall(page.read_text(encoding="utf-8")):

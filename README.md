@@ -105,9 +105,19 @@ the branch is not enough.
 
 ## How it is built and served
 
-Cloudflare Pages builds `main` with `tools/build.sh` and serves the result
-as static files: no server code and no cookies, since SeaOrb's sign-in
-cookie reaches every `seaorb.org` host. The look follows www.seaorb.org's
+Cloudflare Pages builds `main` and serves the result as static files at
+blog.seaorb.org: no server code and no cookies, since SeaOrb's sign-in
+cookie reaches every `seaorb.org` host. The Pages project's build settings:
+
+| Setting | Value |
+| --- | --- |
+| Production branch | `main` |
+| Build command | `python -m pip install --require-hashes -r requirements.txt && sh tools/build.sh` |
+| Build output directory | `_build/html` |
+| Python | 3.13, the build image's default |
+
+The build writes `404.html`, which Pages serves for any address that does
+not exist, and `_headers`. The look follows www.seaorb.org's
 stylesheet (`theme/static/seaorb.css`); `theme/_headers` holds the response
 headers. Changes to the site itself need the owner's review (`.github/CODEOWNERS`).
 
