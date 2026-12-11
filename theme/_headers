@@ -1,8 +1,10 @@
 # Cloudflare Pages response headers. The build (theme/seaorb_blog.py) writes
 # this into the built site and fills in the inline scripts' hashes. It never
-# sets a cookie.
+# sets a cookie. The one outside script allowed is Cloudflare Web Analytics,
+# which Cloudflare adds to every seaorb.org page at its edge (the owner's
+# decision of 2026-12-11); it reports to this host's /cdn-cgi/rum ('self').
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' {SCRIPT_HASHES}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com {SCRIPT_HASHES}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()

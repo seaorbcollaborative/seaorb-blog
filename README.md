@@ -107,7 +107,9 @@ the branch is not enough.
 
 Cloudflare Pages builds `main` and serves the result as static files at
 blog.seaorb.org: no server code and no cookies, since SeaOrb's sign-in
-cookie reaches every `seaorb.org` host. The Pages project's build settings:
+cookie reaches every `seaorb.org` host. Visits are counted by Cloudflare Web
+Analytics, which Cloudflare adds to every `seaorb.org` page; the security
+policy in `theme/_headers` lets in that one outside script. The Pages project's build settings:
 
 | Setting | Value |
 | --- | --- |

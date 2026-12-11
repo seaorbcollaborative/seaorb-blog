@@ -12,7 +12,8 @@ reviews, history) is published at once and kept by forks and clones.
 - `make check` before every push; `make build` before asking for review.
 - The site is static files only. Never add server code (`functions/`,
   `_worker.js`), anything that sets or reads cookies, scripts from other
-  sites, or raw HTML in posts.
+  sites (the one exception: Cloudflare Web Analytics, which Cloudflare adds
+  at its edge; the owner's decision of 2026-12-11), or raw HTML in posts.
 - Changes to the site itself (`tools/`, `theme/`, `conf.py`, `.github/`,
   the requirements, the README's rules) and every new category need the
   owner's review (`.github/CODEOWNERS`).
