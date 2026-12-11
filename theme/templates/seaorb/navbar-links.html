@@ -1,10 +1,11 @@
-{#- www.seaorb.org's own menu, with the blog as the current section. #}
+{#- www.seaorb.org's own menu, with the blog right after Research as the
+    current section. #}
 <nav class="seaorb-nav" aria-label="SeaOrb">
   <a href="https://www.seaorb.org/">Home</a>
   <a href="https://www.seaorb.org/about">About</a>
   <a href="https://www.seaorb.org/research">Research</a>
+  <a href="{{ pathto(root_doc) }}" aria-current="{{ 'page' if pagename == root_doc else 'true' }}">Blog</a>
   <a href="https://www.seaorb.org/team">Team</a>
   <a href="https://www.seaorb.org/contact">Contact</a>
-  <a href="{{ pathto(root_doc) }}" aria-current="{{ 'page' if pagename == root_doc else 'true' }}">Blog</a>
   <a class="seaorb-nav-cta" href="https://www.seaorb.org/portal">Contributor Portal</a>
 </nav>
