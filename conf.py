@@ -97,6 +97,8 @@ html_css_files = [
     "seaorb.css",
 ]
 html_favicon = None
+# The not-found page; the build copies it to /404.html (theme/seaorb_blog.py).
+html_additional_pages = {"404": "seaorb/404.html"}
 html_copy_source = False
 html_show_sourcelink = False
 html_show_sphinx = False
