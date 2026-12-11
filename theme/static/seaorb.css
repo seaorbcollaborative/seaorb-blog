@@ -184,7 +184,10 @@ html .bd-header .pst-navbar-icon.secondary-toggle { order: 11; margin-left: 0.6r
   border-bottom: 1px solid rgba(160, 207, 199, 0.22);
 }
 .seaorb-hero-inner {
-  padding: clamp(2.4rem, 5vw, 4rem) clamp(1.25rem, 4vw, 3.5rem) clamp(2rem, 4vw, 3rem);
+  display: flex;
+  align-items: center;
+  gap: clamp(0.9rem, 2.5vw, 1.6rem);
+  padding: clamp(0.9rem, 2vw, 1.3rem) clamp(1.25rem, 4vw, 3.5rem);
 }
 /* With no left sidebar the post column is centred; the band's text sits on
    the same left edge. */
@@ -194,20 +197,55 @@ body:has(.bd-sidebar-primary.hide-on-wide) .seaorb-hero-inner {
   padding-inline: 1rem;
 }
 .seaorb-hero-title {
+  flex: none;
   margin: 0;
   font-family: var(--seaorb-editorial);
-  font-size: clamp(2.65rem, 5vw, 4.1rem);
+  font-size: clamp(1.85rem, 3.2vw, 2.55rem);
   font-weight: 400;
-  line-height: 1.02;
+  line-height: 1.1;
   letter-spacing: -0.03em;
   color: #ffffff;
 }
-.seaorb-hero-sub {
-  margin: 0.8rem 0 0;
-  max-width: 60ch;
-  font-size: 1.1rem;
-  line-height: 1.6;
-  color: rgba(232, 245, 242, 0.86);
+
+/* The camera on its pole, as a white line drawing: the pole stretches to
+   fill the band, the head keeps its shape. Decorative only. */
+.seaorb-rig {
+  --rig-h: 3.4rem;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  color: #eef5f3;
+}
+.seaorb-rig-pole {
+  flex: 1 1 auto;
+  min-width: 1.25rem;
+  height: calc(var(--rig-h) * 0.15);
+  border: 1.5px solid currentColor;
+  border-right: 0;
+  border-radius: 999px 0 0 999px;
+}
+.seaorb-rig-head {
+  flex: none;
+  height: var(--rig-h);
+  width: auto;
+  aspect-ratio: 170 / 54;
+  overflow: visible;
+}
+.seaorb-rig-head * {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.seaorb-rig-head .o { fill: var(--seaorb-ocean); }
+.seaorb-rig-head .f { opacity: 0.5; }
+.seaorb-rig-head .g { fill: currentColor; fill-opacity: 0.12; }
+.seaorb-rig-head .h { stroke-width: 2.2px; }
+@media (max-width: 30rem) {
+  .seaorb-rig { --rig-h: 2.5rem; }
 }
 
 /* -- Text ------------------------------------------------------------------- */
