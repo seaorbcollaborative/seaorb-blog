@@ -41,6 +41,7 @@ import html
 import io
 import json
 import math
+import os
 import re
 import shutil
 from pathlib import Path
@@ -54,6 +55,7 @@ from sphinx.directives.patches import Figure
 from sphinx.transforms import SphinxTransform
 from sphinx.util import logging
 from sphinx.util.docutils import SphinxDirective
+from sphinx.util.i18n import get_image_filename_for_language
 
 logger = logging.getLogger(__name__)
 
@@ -357,6 +359,13 @@ class ChartError(ValueError):
     pass
 
 
+def _doc_relative(env, name: str) -> Path:
+    """Where Sphinx looks for an image the post names, links unresolved."""
+    if name.startswith("/"):
+        return Path(env.srcdir) / name.lstrip("/")
+    return Path(env.doc2path(env.docname)).parent / name
+
+
 def _post_file(env, name: str) -> Path:
     """The file `name` in the post's own folder, as written: not a link and
     a regular file. Sphinx's relfn2path resolves links, so it is not used."""
@@ -403,8 +412,11 @@ def _chart_number(text: str, where: str) -> float:
         exact = decimal.Decimal(text.strip())
     except (ValueError, decimal.InvalidOperation):
         raise ChartError(f"{where}: {text!r} is not a number") from None
-    if not math.isfinite(value) or (value == 0 and exact != 0):
-        raise ChartError(f"{where}: {text!r} is not a number a chart can show")
+    # The float must hold the number exactly as written, or the chart would
+    # show a value the CSV does not say (1e-400 as 0, 1.0000000000000003
+    # as 1.0000000000000002).
+    if not math.isfinite(value) or decimal.Decimal(repr(value)) != exact:
+        raise ChartError(f"{where}: {text!r} is not a number a chart can show exactly")
     if _text_decimals(exact) > CHART_DECIMALS_MAX:
         raise ChartError(f"{where}: {text!r} has more than {CHART_DECIMALS_MAX} decimals; scale the values, "
                          f"e.g. to thousandths, and say so in the caption")
@@ -412,9 +424,15 @@ def _chart_number(text: str, where: str) -> float:
 
 
 def _text_decimals(exact: decimal.Decimal) -> int:
-    """Decimals a number as written needs, trailing zeros aside."""
-    exponent = exact.normalize().as_tuple().exponent
-    return max(0, -exponent) if isinstance(exponent, int) else 0
+    """Decimals a number as written needs, trailing zeros aside. From its
+    digits, not normalize(), which rounds to the context's precision."""
+    _sign, digits, exponent = exact.as_tuple()
+    if not isinstance(exponent, int):
+        return 0
+    trailing = len(digits) - len("".join(map(str, digits)).rstrip("0"))
+    if trailing == len(digits):
+        return 0
+    return max(0, -(exponent + trailing))
 
 
 def _chart_text(text: str, where: str) -> str:
@@ -655,6 +673,11 @@ class View360(Figure):
             if not VIEW_IMAGE.fullmatch(name):
                 raise ChartError(":erp: must name a PNG, JPEG or WebP image in the post's own folder")
             _post_file(env, name)
+            # Sphinx would serve a language-specific copy (erp-scene.en.webp)
+            # in its place, unchecked: the frame must be the one named.
+            localized = get_image_filename_for_language(name, env)
+            if localized != name and os.path.lexists(_doc_relative(env, localized)):
+                raise ChartError(f"{name}: a language-specific copy ({localized}) is not supported")
             payload = view360_payload(view)
         except ChartError as err:
             logger.warning(f"view360: {err}", location=(env.docname, self.lineno))

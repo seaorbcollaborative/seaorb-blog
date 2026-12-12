@@ -145,7 +145,8 @@
     figure.insertBefore(root, anchor || figure.firstChild);
     if (image) image.classList.add("seaorb-chart-fallback");
 
-    this.render();
+    // A chart hidden for now (a closed panel) is drawn once it has a width.
+    if (root.clientWidth) this.render();
     figure.classList.add("seaorb-chart-live");
     this.dead = false;
 
@@ -155,30 +156,29 @@
     document.addEventListener("pointerdown", function (e) { if (!root.contains(e.target)) self.select(null); });
     root.addEventListener("keydown", function (e) { self.key(e); });
     root.addEventListener("blur", function () { self.select(null); });
+    // Drawn again when its width changes. While hidden (printing, a closed
+    // panel) it has none, and waits rather than fitting itself to nothing.
+    var width = root.clientWidth;
+    var redraw = function (always) {
+      if (self.dead) return;
+      var now = root.clientWidth;
+      if (!now) { width = 0; return; }
+      if (now === width && !always) return;
+      width = now;
+      try {
+        self.render();
+      } catch (err) {
+        self.giveUp();
+      }
+    };
     if (window.ResizeObserver) {
-      var width = root.clientWidth;
-      this.observer = new ResizeObserver(function () {
-        if (self.dead || root.clientWidth === width) return;
-        width = root.clientWidth;
-        try {
-          self.render();
-        } catch (err) {
-          self.giveUp();
-        }
-      });
+      this.observer = new ResizeObserver(function () { redraw(false); });
       this.observer.observe(root);
     }
     // The labels were measured in whatever font was ready; measure again
     // in the page's own once it has loaded.
     if (document.fonts && document.fonts.status !== "loaded") {
-      document.fonts.ready.then(function () {
-        if (self.dead) return;
-        try {
-          self.render();
-        } catch (err) {
-          self.giveUp();
-        }
-      });
+      document.fonts.ready.then(function () { redraw(true); });
     }
   }
   Chart.count = 0;
@@ -420,7 +420,9 @@
     var best = null, bestD = HIT * HIT, x = this.x, y = this.y, gap = this.data.gap * DAY;
     this.readings.forEach(function (r) {
       var dx = x(r.t) - px, dy = y(r.v) - py, d = dx * dx + dy * dy;
-      if (d < bestD || (d === bestD && best && r.onLine && !best.onLine)) { best = r; bestD = d; }
+      // Where readings share a spot, the one drawn on top: a dot (drawn over
+      // the lines) before a line's reading, then the series drawn last.
+      if (d < bestD || (d === bestD && best && (best.onLine || !r.onLine))) { best = r; bestD = d; }
     });
     // A dot under the pointer is what it means, whatever line it sits on.
     if (best && bestD <= ON_DOT * ON_DOT) return best;
