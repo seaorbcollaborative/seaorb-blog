@@ -75,7 +75,7 @@ changes. The header at the top of `index.md`:
 | `date` | yes | `YYYY-MM-DD`, in the folder's year |
 | `author` | yes | GitHub logins from `authors.yml`, separated by commas |
 | `category` | yes | exactly one, as spelled in `categories.yml` |
-| `summary` | yes | one line, 20 to 300 characters; shown under the title, in lists and in the feed |
+| `summary` | yes | one line, 20 to 300 characters; shown in the lists of posts and in the feed, not on the post's own page |
 | `tags` | no | lowercase words, separated by commas |
 | `updated` | no | `YYYY-MM-DD` of the last real change, with a changelog line |
 | `code`, `data`, `doi` | no | links shown in the post's facts box |
@@ -93,12 +93,28 @@ Then exactly one `# Title`, in sentence case.
   with `:alt:` text, a `:name:` and a caption; refer to it with
   `` {numref}`name` ``. `SOURCES.md` is a table listing each image:
   `| File | Source | Licence | Cleared by |`.
+- **A part to open**: a `{details}` block holds a deeper dive a reader can
+  skip, closed until they click its line (`` ```{details} The line to click``).
+  Inside it, text, figures and tables, but no headings: use `{rubric}`.
+- **Charts a reader can point at**: a `{chart}` block is a figure whose image
+  is the chart as it prints, plus `:data:`, a CSV file in the post's folder
+  (one reading a row: date, series, source, value). The site's own script
+  draws it from those numbers; readers without scripts see the image. The
+  other options are listed in `theme/seaorb_blog.py`. `SOURCES.md` lists the
+  CSV too.
+- **A 360 frame a reader can look around in**: a `{view360}` block is a
+  figure whose image is the figure as it prints, plus `:erp:`, the bare
+  equirectangular frame in the post's folder, and `:views:`, the views the
+  caption names (`b=-60,-8`: yaw and pitch in degrees). The site's own script
+  shows the frame with the part a 90° camera would see outlined, and that
+  view, which the reader drags or aims by clicking the frame. Readers without
+  scripts see the image. `SOURCES.md` lists the frame too.
 - **Citations**: entries in the post's `refs.bib`, keys starting with the
   slug, cited with `` {cite:p}`key` ``, and a `## References` section holding
   a `{bibliography}` block with `:filter: docname in docnames`.
 - **Not allowed**: raw HTML that runs or loads anything, `{raw}`, `{include}`
   or `{math}` blocks (no math yet), images from other sites, video, PDF,
-  CSV, notebooks or archives.
+  notebooks, archives, or a CSV that is not a `{chart}`'s data.
 
 If something private is pushed by mistake, tell the owner at once; deleting
 the branch is not enough.

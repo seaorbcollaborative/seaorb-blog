@@ -101,7 +101,8 @@ another address.
 
 Not allowed in a post: raw HTML that runs or loads anything, `{raw}`,
 `{include}` and `{math}` blocks (no math yet: write equations in words or
-as a figure), images from other sites, video, PDF, CSV, notebooks, archives.
+as a figure), images from other sites, video, PDF, notebooks, archives, or a
+CSV that is not a `{chart}`'s data (README.md "Charts a reader can point at").
 
 ## 5. Check and look at it
 
