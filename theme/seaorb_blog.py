@@ -416,13 +416,17 @@ def _chart_text(text: str, where: str) -> str:
 
 def _chart_decimals(values: list[float]) -> int:
     """How many decimals every value is shown with: as many as the most
-    precise value needs (0.003 needs 3), at most CHART_DECIMALS_MAX."""
+    precise value needs (0.003 needs 3). A value needing more than
+    CHART_DECIMALS_MAX is refused."""
     most = 0
     for v in values:
         if v != int(v):
             exponent = decimal.Decimal(repr(v)).as_tuple().exponent
             most = max(most, -exponent)
-    return min(most, CHART_DECIMALS_MAX)
+    if most > CHART_DECIMALS_MAX:
+        raise ChartError(f"a value needs more than {CHART_DECIMALS_MAX} decimals; scale the values, "
+                         f"e.g. to thousandths, and say so in the caption")
+    return most
 
 
 def chart_payload(text: str, options: dict) -> dict:
@@ -694,4 +698,7 @@ def setup(app: Sphinx) -> dict:
     # After the theme's own handler, which adds the script (priority 500).
     app.connect("html-page-context", _drop_page_scripts, priority=900)
     app.connect("build-finished", _write_headers)
-    return {"parallel_read_safe": True, "parallel_write_safe": True}
+    # Raised whenever the nodes this extension leaves in a document change, so
+    # an incremental build reads every post again (2: the viewer's frame in
+    # a <template>).
+    return {"env_version": 2, "parallel_read_safe": True, "parallel_write_safe": True}

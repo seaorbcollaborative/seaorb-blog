@@ -20,6 +20,8 @@
   var MUTED = "#4b5553";
   var HIT = 32;        // px: how near the pointer must be to a reading
   var HIT_LINE = 10;   // px: how near it must be to a line between readings
+  var ON_DOT = 6;      // px: a reading this near wins over any line
+  var NAME_GAP = 15;   // px: from one line's name to the next
   var SAME = 6;        // px: readings this near the one pointed at are listed with it
   var NAME_SHARE = 0.3; // of the width, at most, for the names at the lines' ends
   var DECIMALS_MAX = 20; // what toLocaleString takes everywhere
@@ -223,6 +225,7 @@
     // Tall enough that one scale for every series still shows each one's steps.
     var plotH = Math.round(Math.min(420, Math.max(250, (width - 130) * 0.85)));
     var tickTarget = plotH >= 300 ? 7 : 4;
+    if ((this.series.length - 1) * NAME_GAP > plotH - 8) throw new NoFit("too many lines to name");
     // Every reading zero: a scale from 0 to 1.
     var span = this.max - this.min || 1;
     var step = niceStep(span, tickTarget);
@@ -237,6 +240,7 @@
     var ticks = [];
     for (var k = first; k <= last; k += 1) ticks.push(k * step);
     var tickDecimals = decimalsFor(step);
+    if (tickDecimals >= DECIMALS_MAX) throw new NoFit("values too small to label");
     var tickText = function (v) {
       return data.prefix + v.toLocaleString("en-US", {
         minimumFractionDigits: tickDecimals, maximumFractionDigits: tickDecimals
@@ -248,8 +252,14 @@
     this.series.forEach(function (s) {
       var name = s.name;
       if (measure(name, "seaorb-chart-name") > nameRoom) {
-        while (name.length > 1 && measure(name + "\u2026", "seaorb-chart-name") > nameRoom) name = name.slice(0, -1);
-        name = name.replace(/\s+$/, "") + "\u2026";
+        // The longest start of the name that fits with an ellipsis, by halving.
+        var lo = 1, hi = name.length - 1;
+        while (lo < hi) {
+          var mid = Math.ceil((lo + hi) / 2);
+          if (measure(name.slice(0, mid) + "\u2026", "seaorb-chart-name") <= nameRoom) lo = mid;
+          else hi = mid - 1;
+        }
+        name = name.slice(0, lo).replace(/\s+$/, "") + "\u2026";
       }
       s.label = name;
     });
@@ -278,17 +288,24 @@
       label.textContent = tickText(Math.abs(v) < half / 2 ? 0 : v);
     });
 
-    // Time axis: the first of every month, or of every 2, 3, 6 or 12 months,
-    // whichever keeps to a few labels, and each year once, on a row of its
-    // own under its first month. A span holding fewer than two firsts of a
-    // month is labelled with its first and last day.
+    // Time axis: the first of every month, or of every 2, 3, 6 or 12 months
+    // (or 2, 5 or 10 years), whichever keeps to a few labels with room
+    // between them, and each year once, on a row of its own under its first
+    // month. A span holding fewer than two firsts of a month is labelled
+    // with its first and last day.
     var start = new Date(t0);
     var year = start.getUTCFullYear(), month0 = start.getUTCMonth();
     if (start.getUTCDate() !== 1) month0 += 1;
     var months = [];
     for (var mo = month0; Date.UTC(year, mo, 1) <= t1; mo += 1) months.push(mo);
-    var most = narrow ? 4 : 8;
-    var every = [1, 2, 3, 6, 12].filter(function (n) { return months.length / n <= most; })[0] || 12;
+    // A label and a year each need their own room.
+    var room = Math.max(measure("May"), measure("2026", "seaorb-chart-year")) + 14;
+    var most = Math.max(2, Math.min(narrow ? 4 : 8, Math.floor(plotW / room) + 1));
+    var counted = function (n) {
+      return months.filter(function (mo) { return (year * 12 + mo) % n === 0; }).length;
+    };
+    var steps = [1, 2, 3, 6, 12, 24, 60, 120];
+    var every = steps.filter(function (n) { return counted(n) <= most; })[0] || 120;
     var lastYear = null;
     var tick = function (t, text, anchor) {
       var tx = x(t);
@@ -306,7 +323,7 @@
     if (months.length >= 2) {
       months.forEach(function (mo) {
         var m = ((mo % 12) + 12) % 12;
-        if (m % every !== 0) return;
+        if ((year * 12 + mo) % every !== 0) return;
         var t = Date.UTC(year, mo, 1);
         tick(t, MONTHS[m], x(t) - left < 12 ? "start" : "middle");
       });
@@ -364,9 +381,8 @@
       var last = s.all.reduce(function (a, r) { return !a || r.t > a.t || (r.t === a.t && r.onLine) ? r : a; }, null);
       return { s: s, last: last, at: y(last.v) };
     }).sort(function (a, b) { return a.at - b.at; });
-    var gapY = 15;
+    var gapY = NAME_GAP;
     var topY = plotTop + 4, bottomY = plotTop + plotH - 4;
-    if ((ends.length - 1) * gapY > bottomY - topY) throw new NoFit("too many lines to name");
     ends.forEach(function (e, i) { e.y = Math.max(i ? ends[i - 1].y + gapY : topY, e.at); });
     for (var i = ends.length - 1; i >= 0; i -= 1) {
       var limit = i === ends.length - 1 ? bottomY : ends[i + 1].y - gapY;
@@ -393,6 +409,8 @@
       var dx = x(r.t) - px, dy = y(r.v) - py, d = dx * dx + dy * dy;
       if (d < bestD || (d === bestD && best && r.onLine && !best.onLine)) { best = r; bestD = d; }
     });
+    // A dot under the pointer is what it means, whatever line it sits on.
+    if (best && bestD <= ON_DOT * ON_DOT) return best;
     // Along a solid line, the reading whose value it holds: the flat part
     // after a reading is that reading's, the rise or fall at its end the next.
     this.series.forEach(function (s) {
