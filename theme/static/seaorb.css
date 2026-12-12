@@ -737,7 +737,6 @@ body:has(.bd-sidebar-primary.hide-on-wide) .seaorb-hero-inner {
 
 /* -- {view360}: a 360 frame to look around in (theme/static/seaorb-view360.js) -- */
 
-.bd-article figure img.seaorb-view360-erp { display: none; }
 .bd-article figure.seaorb-view360-live img.seaorb-view360-fallback { display: none; }
 .bd-article .seaorb-view360 { position: relative; border-radius: 6px; }
 .bd-article .seaorb-view360:focus { outline: none; }

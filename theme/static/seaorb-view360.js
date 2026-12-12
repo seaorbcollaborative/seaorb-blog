@@ -4,8 +4,9 @@
    The reader drags in the view to look around, or clicks the frame to look
    there.
 
-   Our own script, with no outside code. It reads the frame the build
-   linked in the figure (img.seaorb-view360-erp) and the views it lists
+   Our own script, with no outside code. It loads the frame the build
+   linked in the figure (inside template.seaorb-view360-erp, inert, so
+   only this script fetches it) and reads the views it lists
    (<div class="seaorb-view360-data" data-view360="...">), and hides the
    figure's image, which stays for readers without scripts and for print.
    It sets no cookie, stores nothing and asks no server for anything but
@@ -73,7 +74,7 @@
     this.ew = w;
     this.eh = h;
 
-    var image = figure.querySelector("img:not(.seaorb-view360-erp)");
+    var image = figure.querySelector("img");
     var root = tag("div", "seaorb-view360");
     root.tabIndex = 0;
     root.setAttribute("role", "group");
@@ -393,8 +394,9 @@
     var holders = document.querySelectorAll(".seaorb-view360-data");
     Array.prototype.forEach.call(holders, function (holder) {
       var figure = holder.closest("figure");
-      var link = figure && figure.querySelector("img.seaorb-view360-erp");
-      if (!link) return;
+      var template = figure && figure.querySelector("template.seaorb-view360-erp");
+      var link = template && template.content && template.content.querySelector("img");
+      if (!link || !link.getAttribute("src")) return;
       var data;
       try {
         data = JSON.parse(holder.getAttribute("data-view360"));
@@ -413,7 +415,7 @@
           if (drawn) drawn.parentNode.removeChild(drawn);
         }
       };
-      frame.src = link.src;
+      frame.src = new URL(link.getAttribute("src"), document.baseURI).href;
     });
   }
 

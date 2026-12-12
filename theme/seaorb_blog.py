@@ -35,6 +35,7 @@ from __future__ import annotations
 import base64
 import csv
 import datetime as dt
+import decimal
 import hashlib
 import html
 import io
@@ -356,6 +357,15 @@ class ChartError(ValueError):
     pass
 
 
+def _post_file(env, name: str) -> Path:
+    """The file `name` in the post's own folder, as written: not a link and
+    a regular file. Sphinx's relfn2path resolves links, so it is not used."""
+    path = Path(env.doc2path(env.docname)).parent / name
+    if path.is_symlink() or not path.is_file():
+        raise ChartError(f"{name} is not a file in the post's folder")
+    return path
+
+
 # What a row means, and the CSV column it comes from by default.
 CHART_COLUMNS = ("date", "series", "group", "source", "value", "reference", "note")
 CHART_REQUIRED = ("date", "series", "source", "value")
@@ -365,6 +375,8 @@ CHART_TEXT_MAX = 80
 # theme/static/seaorb-chart.js has one colour for each group, in this order.
 CHART_GROUPS_MAX = 3
 CHART_FILE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*\.csv")
+# What the browser's number formatting takes.
+CHART_DECIMALS_MAX = 20
 
 
 def _chart_columns(spec: str) -> dict[str, str]:
@@ -400,6 +412,17 @@ def _chart_text(text: str, where: str) -> str:
     if len(text) > CHART_TEXT_MAX:
         raise ChartError(f"{where}: longer than {CHART_TEXT_MAX} characters")
     return text
+
+
+def _chart_decimals(values: list[float]) -> int:
+    """How many decimals every value is shown with: as many as the most
+    precise value needs (0.003 needs 3), at most CHART_DECIMALS_MAX."""
+    most = 0
+    for v in values:
+        if v != int(v):
+            exponent = decimal.Decimal(repr(v)).as_tuple().exponent
+            most = max(most, -exponent)
+    return min(most, CHART_DECIMALS_MAX)
 
 
 def chart_payload(text: str, options: dict) -> dict:
@@ -455,6 +478,7 @@ def chart_payload(text: str, options: dict) -> dict:
     if line and not any(s["line"] for s in series.values()):
         raise ChartError(f"no rows from {line!r}, the :line: source")
     values = [r[1] for s in series.values() for r in s["line"] + s["points"]]
+    values += [s["reference"] for s in series.values() if s["reference"] is not None]
     for s in series.values():
         s["line"].sort()
         s["points"].sort()
@@ -464,7 +488,7 @@ def chart_payload(text: str, options: dict) -> dict:
         "to": (end or max(dates)).isoformat(),
         "gap": options.get("gap", 0),
         "prefix": options.get("prefix", ""),
-        "decimals": 0 if all(v == int(v) for v in values) else 2,
+        "decimals": _chart_decimals(values),
         "line": line,
         "lineLabel": options.get("line-label", line),
         "pointsLabel": options.get("points-label", ""),
@@ -534,10 +558,7 @@ class Chart(Figure):
         name = chart.get("data", "")
         if not CHART_FILE.fullmatch(name):
             raise ChartError(":data: must name a .csv file in the post's own folder")
-        _, path = env.relfn2path(name, env.docname)
-        path = Path(path)
-        if path.is_symlink() or not path.is_file():
-            raise ChartError(f"{name} is not a file in the post's folder")
+        path = _post_file(env, name)
         if path.stat().st_size > CHART_BYTES_MAX:
             raise ChartError(f"{name} is larger than {CHART_BYTES_MAX // 1024} KiB")
         env.note_dependency(str(path))
@@ -545,6 +566,19 @@ class Chart(Figure):
 
 
 # -- A 360 frame the reader can look around in: {view360} ----------------------
+
+class view360_frame(nodes.General, nodes.Element):
+    """The bare 360 frame of a {view360}: its image inside a <template>,
+    which is inert, for theme/static/seaorb-view360.js to load."""
+
+
+def _visit_view360_frame(self, node) -> None:
+    self.body.append('<template class="seaorb-view360-erp">')
+
+
+def _depart_view360_frame(self, node) -> None:
+    self.body.append("</template>\n")
+
 
 VIEW_IMAGE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*\.(?:png|jpe?g|webp)")
 VIEW_NAME = re.compile(r"[a-z0-9]{1,12}")
@@ -610,18 +644,17 @@ class View360(Figure):
             name = view.get("erp", "")
             if not VIEW_IMAGE.fullmatch(name):
                 raise ChartError(":erp: must name a PNG, JPEG or WebP image in the post's own folder")
-            path = Path(env.relfn2path(name, env.docname)[1])
-            if path.is_symlink() or not path.is_file():
-                raise ChartError(f"{name} is not a file in the post's folder")
+            _post_file(env, name)
             payload = view360_payload(view)
         except ChartError as err:
             logger.warning(f"view360: {err}", location=(env.docname, self.lineno))
             return result
         figure["classes"].append("seaorb-view360-figure")
         at = next((i for i, c in enumerate(figure.children) if isinstance(c, nodes.caption)), len(figure))
-        # Shown by no one: the viewer reads its address. Lazy, so a reader
-        # without the script never downloads it.
-        frame = nodes.image(uri=name, alt="", classes=["seaorb-view360-erp"], loading="lazy")
+        # Shown by no one: the viewer reads its address. Inside a <template>,
+        # so a reader without the script never downloads it.
+        frame = view360_frame()
+        frame += nodes.image(uri=name, alt="")
         data = chart_data(kind="view360", payload=json.dumps(payload, separators=(",", ":")))
         figure.insert(at, data)
         figure.insert(at, frame)
@@ -643,6 +676,8 @@ def setup(app: Sphinx) -> dict:
                  latex=(_skip_node, None))
     app.add_directive("chart", Chart)
     app.add_directive("view360", View360)
+    app.add_node(view360_frame, html=(_visit_view360_frame, _depart_view360_frame),
+                 text=(_skip_node, None), latex=(_skip_node, None))
     app.connect("html-page-context", _chart_script)
     app.add_node(details, html=(_visit_details, _depart_details), text=(_skip, _skip), latex=(_skip, _skip))
     app.add_node(details_summary, html=(_visit_summary, _depart_summary), text=(_skip, _skip),
