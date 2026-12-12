@@ -400,11 +400,21 @@ def _chart_date(text: str, where: str) -> dt.date:
 def _chart_number(text: str, where: str) -> float:
     try:
         value = float(text)
-    except ValueError:
+        exact = decimal.Decimal(text.strip())
+    except (ValueError, decimal.InvalidOperation):
         raise ChartError(f"{where}: {text!r} is not a number") from None
-    if not math.isfinite(value):
-        raise ChartError(f"{where}: {text!r} is not a number")
+    if not math.isfinite(value) or (value == 0 and exact != 0):
+        raise ChartError(f"{where}: {text!r} is not a number a chart can show")
+    if _text_decimals(exact) > CHART_DECIMALS_MAX:
+        raise ChartError(f"{where}: {text!r} has more than {CHART_DECIMALS_MAX} decimals; scale the values, "
+                         f"e.g. to thousandths, and say so in the caption")
     return value
+
+
+def _text_decimals(exact: decimal.Decimal) -> int:
+    """Decimals a number as written needs, trailing zeros aside."""
+    exponent = exact.normalize().as_tuple().exponent
+    return max(0, -exponent) if isinstance(exponent, int) else 0
 
 
 def _chart_text(text: str, where: str) -> str:
@@ -416,17 +426,13 @@ def _chart_text(text: str, where: str) -> str:
 
 def _chart_decimals(values: list[float]) -> int:
     """How many decimals every value is shown with: as many as the most
-    precise value needs (0.003 needs 3). A value needing more than
-    CHART_DECIMALS_MAX is refused."""
+    precise value needs (0.003 needs 3). _chart_number has already refused
+    a value written with more than CHART_DECIMALS_MAX."""
     most = 0
     for v in values:
         if v != int(v):
-            exponent = decimal.Decimal(repr(v)).as_tuple().exponent
-            most = max(most, -exponent)
-    if most > CHART_DECIMALS_MAX:
-        raise ChartError(f"a value needs more than {CHART_DECIMALS_MAX} decimals; scale the values, "
-                         f"e.g. to thousandths, and say so in the caption")
-    return most
+            most = max(most, _text_decimals(decimal.Decimal(repr(v))))
+    return min(most, CHART_DECIMALS_MAX)
 
 
 def chart_payload(text: str, options: dict) -> dict:

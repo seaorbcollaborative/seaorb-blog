@@ -60,8 +60,7 @@
 
   // Decimals that show a step of this size, e.g. 0.05 needs 2.
   function decimalsFor(step) {
-    var d = -Math.floor(Math.log(step) / Math.LN10 + 1e-9);
-    return Math.min(DECIMALS_MAX, Math.max(0, d));
+    return Math.max(0, -Math.floor(Math.log(step) / Math.LN10 + 1e-9));
   }
 
   // A chart that cannot be drawn well keeps its image instead.
@@ -240,7 +239,7 @@
     var ticks = [];
     for (var k = first; k <= last; k += 1) ticks.push(k * step);
     var tickDecimals = decimalsFor(step);
-    if (tickDecimals >= DECIMALS_MAX) throw new NoFit("values too small to label");
+    if (tickDecimals > DECIMALS_MAX) throw new NoFit("values too small to label");
     var tickText = function (v) {
       return data.prefix + v.toLocaleString("en-US", {
         minimumFractionDigits: tickDecimals, maximumFractionDigits: tickDecimals
@@ -289,50 +288,64 @@
     });
 
     // Time axis: the first of every month, or of every 2, 3, 6 or 12 months
-    // (or 2, 5 or 10 years), whichever keeps to a few labels with room
-    // between them, and each year once, on a row of its own under its first
-    // month. A span holding fewer than two firsts of a month is labelled
-    // with its first and last day.
+    // (or 2, 5, 10, 20, 50 or 100 years), the shortest that keeps to a few
+    // labels with room between them, and each year once, on a row of its
+    // own under its first month. Otherwise the span's first and last day.
     var start = new Date(t0);
     var year = start.getUTCFullYear(), month0 = start.getUTCMonth();
     if (start.getUTCDate() !== 1) month0 += 1;
     var months = [];
     for (var mo = month0; Date.UTC(year, mo, 1) <= t1; mo += 1) months.push(mo);
-    // A label and a year each need their own room.
-    var room = Math.max(measure("May"), measure("2026", "seaorb-chart-year")) + 14;
-    var most = Math.max(2, Math.min(narrow ? 4 : 8, Math.floor(plotW / room) + 1));
-    var counted = function (n) {
-      return months.filter(function (mo) { return (year * 12 + mo) % n === 0; }).length;
-    };
-    var steps = [1, 2, 3, 6, 12, 24, 60, 120];
-    var every = steps.filter(function (n) { return counted(n) <= most; })[0] || 120;
-    var lastYear = null;
-    var tick = function (t, text, anchor) {
-      var tx = x(t);
-      svg("line", { x1: tx, x2: tx, y1: plotTop + plotH, y2: plotTop + plotH + 4, "class": "seaorb-chart-axis" }, grid);
-      var label = svg("text", { x: tx, y: plotTop + plotH + 18, "text-anchor": anchor }, grid);
-      label.textContent = text;
-      var thisYear = new Date(t).getUTCFullYear();
-      if (thisYear !== lastYear) {
-        var yx = anchor === "start" ? tx : anchor === "end" ? tx - measure(text) : tx - measure(text) / 2;
-        var yearLabel = svg("text", { x: yx, y: plotTop + plotH + 33, "class": "seaorb-chart-year" }, grid);
-        yearLabel.textContent = thisYear;
-        lastYear = thisYear;
+    var most = narrow ? 4 : 8;
+    // Where each label and its year would go; null if any two would touch
+    // or one would leave the chart.
+    var place = function (entries) {
+      var labels = [], lastYear = null, mRight = -Infinity, yRight = -Infinity;
+      for (var i = 0; i < entries.length; i += 1) {
+        var e = entries[i], tx = x(e.t), w = measure(e.text);
+        var anchor = e.anchor || (tx - left < 12 ? "start" : "middle");
+        var x0 = anchor === "start" ? tx : anchor === "end" ? tx - w : tx - w / 2;
+        if (x0 < 0 || x0 + w > width || x0 < mRight + 6) return null;
+        mRight = x0 + w;
+        var thisYear = new Date(e.t).getUTCFullYear(), yearAt = null;
+        if (thisYear !== lastYear) {
+          var yw = measure(String(thisYear), "seaorb-chart-year");
+          if (x0 + yw > width || x0 < yRight + 6) return null;
+          yRight = x0 + yw;
+          yearAt = x0;
+          lastYear = thisYear;
+        }
+        labels.push({ tx: tx, text: e.text, anchor: anchor, year: thisYear, yearAt: yearAt });
       }
+      return labels;
     };
+    var placed = null;
     if (months.length >= 2) {
-      months.forEach(function (mo) {
-        var m = ((mo % 12) + 12) % 12;
-        if ((year * 12 + mo) % every !== 0) return;
-        var t = Date.UTC(year, mo, 1);
-        tick(t, MONTHS[m], x(t) - left < 12 ? "start" : "middle");
+      [1, 2, 3, 6, 12, 24, 60, 120, 240, 600, 1200].some(function (n) {
+        var entries = months.filter(function (mo) { return (year * 12 + mo) % n === 0; }).map(function (mo) {
+          return { t: Date.UTC(year, mo, 1), text: MONTHS[((mo % 12) + 12) % 12] };
+        });
+        if (entries.length > most) return false;
+        if (entries.length < 2) return true;
+        placed = place(entries);
+        return placed !== null;
       });
-    } else {
+    }
+    if (!placed) {
       var shortDate = function (t) { var d = new Date(t); return d.getUTCDate() + " " + MONTHS[d.getUTCMonth()]; };
       var a = day(data.from), b = day(data.to);
-      tick(a, shortDate(a), a === b ? "middle" : "start");
-      if (b !== a) tick(b, shortDate(b), "end");
+      placed = place(a === b ? [{ t: a, text: shortDate(a), anchor: "middle" }]
+                             : [{ t: a, text: shortDate(a), anchor: "start" }, { t: b, text: shortDate(b), anchor: "end" }]) || [];
     }
+    placed.forEach(function (l) {
+      svg("line", { x1: l.tx, x2: l.tx, y1: plotTop + plotH, y2: plotTop + plotH + 4, "class": "seaorb-chart-axis" }, grid);
+      var label = svg("text", { x: l.tx, y: plotTop + plotH + 18, "text-anchor": l.anchor }, grid);
+      label.textContent = l.text;
+      if (l.yearAt !== null) {
+        var yearLabel = svg("text", { x: l.yearAt, y: plotTop + plotH + 33, "class": "seaorb-chart-year" }, grid);
+        yearLabel.textContent = l.year;
+      }
+    });
 
     // The reference line of the series pointed at, under the data.
     this.refLayer = svg("g", {}, root);
@@ -413,7 +426,8 @@
     if (best && bestD <= ON_DOT * ON_DOT) return best;
     // Along a solid line, the reading whose value it holds: the flat part
     // after a reading is that reading's, the rise or fall at its end the next.
-    this.series.forEach(function (s) {
+    // Last drawn first, so where lines overlap the one on top wins.
+    this.series.slice().reverse().forEach(function (s) {
       s.line.forEach(function (r, i) {
         var next = s.line[i + 1];
         if (!next || (gap && next.t - r.t > gap)) return;
