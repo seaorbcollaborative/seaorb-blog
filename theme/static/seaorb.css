@@ -299,8 +299,8 @@ body:has(.bd-sidebar-primary.hide-on-wide) .seaorb-hero-inner {
   text-wrap: balance;
 }
 .bd-article h1 {
-  margin: 0.5rem 0 0.2rem;
-  font-size: clamp(2.3rem, 4.2vw, 3.3rem);
+  margin: 0.5rem 0 1.4rem;
+  font-size: clamp(1.9rem, 3vw, 2.45rem);
   font-weight: 400;
   line-height: 1.06;
   letter-spacing: -0.03em;
@@ -328,17 +328,6 @@ body:has(.bd-sidebar-primary.hide-on-wide) .seaorb-hero-inner {
   color: var(--seaorb-text);
 }
 .bd-article .headerlink { color: var(--seaorb-seafoam); }
-
-/* A post's summary sits under its title as the lede. */
-.bd-article p.post-summary {
-  margin: 0.9rem 0 1.8rem;
-  max-width: 40ch;
-  font-family: var(--seaorb-editorial);
-  font-size: clamp(1.25rem, 2vw, 1.5rem);
-  line-height: 1.45;
-  letter-spacing: -0.012em;
-  color: var(--seaorb-text);
-}
 
 .bd-article a { text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
 
@@ -608,4 +597,209 @@ body:has(.bd-sidebar-primary.hide-on-wide) .seaorb-hero-inner {
   *::after {
     transition-duration: 0.01ms !important;
   }
+}
+
+/* -- A post's boxes: the author's own words, a part to open ---------------- */
+
+.bd-article .admonition.seaorb-foreword {
+  margin: 1.6rem 0;
+  padding: 1rem 1.3rem 0.3rem;
+  border: 1px solid var(--seaorb-border);
+  border-left: 3px solid var(--seaorb-accent);
+  border-radius: 8px;
+  background: var(--seaorb-white);
+}
+.bd-article .admonition.seaorb-foreword > .admonition-title {
+  margin: 0 0 0.5rem;
+  padding: 0;
+  background: none;
+  font-family: var(--seaorb-display);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--seaorb-accent-dark);
+}
+.bd-article .admonition.seaorb-foreword > .admonition-title::after { content: none; }
+.bd-article .admonition.seaorb-foreword > p {
+  font-family: var(--seaorb-editorial);
+  font-size: 1.15rem;
+  line-height: 1.55;
+}
+
+.bd-article details.seaorb-details {
+  margin: 2rem 0;
+  border: 1px solid var(--seaorb-border);
+  border-left: 3px solid var(--seaorb-accent);
+  border-radius: 8px;
+  background: var(--seaorb-white);
+}
+.bd-article details.seaorb-details > summary {
+  padding: 0.95rem 1.3rem;
+  cursor: pointer;
+  font-family: var(--seaorb-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--seaorb-accent-dark);
+}
+.bd-article details.seaorb-details > summary:hover { color: var(--seaorb-accent); }
+.bd-article details.seaorb-details[open] > summary { border-bottom: 1px solid var(--seaorb-border); }
+.bd-article details.seaorb-details > :not(summary) { margin-left: 1.3rem; margin-right: 1.3rem; }
+.bd-article details.seaorb-details > :last-child { margin-bottom: 1.3rem; }
+.bd-article details.seaorb-details p.rubric {
+  margin: 1.8rem 1.3rem 0.5rem;
+  font-family: var(--seaorb-editorial);
+  font-size: 1.3rem;
+  font-weight: 500;
+  color: var(--seaorb-accent-dark);
+}
+
+/* Tables: numbered, captioned, compact. */
+.bd-article table.table { font-size: 0.92rem; }
+.bd-article table caption {
+  caption-side: top;
+  padding: 0 0 0.5rem;
+  font-size: 0.9rem;
+  color: var(--seaorb-muted);
+  text-align: left;
+}
+.bd-article table caption .caption-number {
+  font-family: var(--seaorb-display);
+  font-weight: 700;
+  font-style: normal;
+  color: var(--seaorb-accent-dark);
+}
+.bd-article .admonition.seaorb-foreword > :not(.admonition-title) {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+/* -- {chart}: a figure the reader can point at (theme/static/seaorb-chart.js) -- */
+
+.bd-article figure.seaorb-chart-live img.seaorb-chart-fallback { display: none; }
+.bd-article .seaorb-chart { position: relative; border-radius: 6px; }
+.bd-article .seaorb-chart:focus { outline: none; }
+.bd-article .seaorb-chart:focus-visible { outline: 2px solid var(--seaorb-accent); outline-offset: 6px; }
+.seaorb-chart-sr {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.seaorb-chart-key {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 1.2rem;
+  margin: 0 0 0.6rem;
+  font-family: var(--seaorb-display); font-size: 0.85rem; color: var(--seaorb-muted);
+}
+.seaorb-chart-key-entry { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--seaorb-ink); }
+.seaorb-chart-hint { margin-left: auto; font-size: 0.8rem; }
+.seaorb-chart-box { position: relative; touch-action: pan-y; }
+.seaorb-chart-box svg { display: block; overflow: visible; }
+.seaorb-chart-box svg text { font-family: var(--seaorb-display); font-size: 12px; fill: var(--seaorb-muted); }
+.seaorb-chart-box svg text.seaorb-chart-name { font-weight: 700; fill: var(--seaorb-ink); }
+.seaorb-chart-box svg text.seaorb-chart-ref { font-size: 11px; font-weight: 600; }
+.seaorb-chart-box svg text.seaorb-chart-year { font-weight: 700; fill: var(--seaorb-ink); }
+.seaorb-chart-grid { stroke: #e6eceb; stroke-width: 1; }
+.seaorb-chart-axis { stroke: #b9c5c3; stroke-width: 1; }
+.seaorb-chart-guide { stroke: var(--seaorb-muted); stroke-width: 1; stroke-dasharray: 2 3; }
+.seaorb-chart-tip {
+  position: absolute; z-index: 2; min-width: 12rem; max-width: 18rem;
+  padding: 0.55rem 0.7rem;
+  pointer-events: none;
+  border: 1px solid var(--seaorb-border); border-radius: 6px;
+  background: var(--seaorb-white);
+  box-shadow: 0 6px 18px rgba(8, 20, 26, 0.12);
+  font-family: var(--pst-font-family-base); font-size: 0.82rem; line-height: 1.4;
+  color: var(--seaorb-text); text-align: left;
+}
+.seaorb-chart-tip[hidden] { display: none; }
+.seaorb-chart-tip-head {
+  display: flex; align-items: center; gap: 0.45rem; margin-bottom: 0.3rem;
+  font-family: var(--seaorb-display); font-weight: 800; color: var(--seaorb-ink);
+}
+.seaorb-chart-swatch { width: 0.85rem; height: 3px; border-radius: 2px; }
+.seaorb-chart-tip-row { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.seaorb-chart-tip-note { display: block; font-size: 0.75rem; color: var(--seaorb-muted); }
+.seaorb-chart-tip-price { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.seaorb-chart-tip-more,
+.seaorb-chart-tip-ref {
+  margin-top: 0.3rem; padding-top: 0.3rem; border-top: 1px solid var(--seaorb-border);
+  font-size: 0.78rem; color: var(--seaorb-muted);
+}
+.seaorb-chart-tip-more + .seaorb-chart-tip-ref { margin-top: 0; border-top: 0; }
+/* On a phone a chart in a fold needs the room: thinner margins round both. */
+@media (max-width: 540px) {
+  .bd-article details.seaorb-details > :not(summary) { margin-left: 0.6rem; margin-right: 0.6rem; }
+  .bd-article details.seaorb-details figure.seaorb-chart-figure { padding: 0.6rem; }
+}
+@media print {
+  .bd-article .seaorb-chart { display: none; }
+  .bd-article figure.seaorb-chart-live img.seaorb-chart-fallback { display: block; }
+}
+
+/* -- {view360}: a 360 frame to look around in (theme/static/seaorb-view360.js) -- */
+
+.bd-article figure img.seaorb-view360-erp { display: none; }
+.bd-article figure.seaorb-view360-live img.seaorb-view360-fallback { display: none; }
+.bd-article .seaorb-view360 { position: relative; border-radius: 6px; }
+.bd-article .seaorb-view360:focus { outline: none; }
+.bd-article .seaorb-view360:focus-visible { outline: 2px solid var(--seaorb-accent); outline-offset: 6px; }
+/* Room left of and under the frame for its degrees, and the view lined up under it. */
+.seaorb-view360-frame-wrap { padding: 0.15rem 1rem 1.55rem 2.7rem; }
+.seaorb-view360-frame {
+  position: relative; aspect-ratio: 2 / 1;
+  border: 1px solid var(--seaorb-muted);
+  cursor: crosshair; touch-action: pan-y; user-select: none; -webkit-user-select: none;
+}
+.bd-article .seaorb-view360-frame img { display: block; width: 100%; height: 100%; border-radius: 0; }
+.seaorb-view360-frame svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+/* Where the view looks: a ring, so it is not taken for an urchin. */
+.seaorb-view360-dot {
+  position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px;
+  border: 2px solid var(--seaorb-accent); border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--seaorb-white), inset 0 0 0 1px var(--seaorb-white);
+  pointer-events: none;
+}
+.seaorb-view360-tick {
+  position: absolute; pointer-events: none; white-space: nowrap;
+  font-family: var(--seaorb-display); font-size: 12px; line-height: 1; color: var(--seaorb-muted);
+  font-variant-numeric: tabular-nums;
+}
+.seaorb-view360-lat { right: 100%; margin-right: 0.4rem; transform: translateY(-50%); }
+.seaorb-view360-lon { top: 100%; margin-top: 0.4rem; transform: translateX(-50%); }
+.seaorb-view360-letter {
+  position: absolute; left: 0.45rem; top: 0.4rem; padding: 0.05rem 0.35rem;
+  border-radius: 4px; background: rgba(255, 255, 255, 0.9); pointer-events: none;
+  font-family: var(--seaorb-display); font-weight: 800; font-size: 1rem; line-height: 1.2;
+  color: var(--seaorb-accent-dark);
+}
+.seaorb-view360-letter[hidden] { display: none; }
+.seaorb-view360-view {
+  position: relative; margin: 0.55rem 1rem 0 2.7rem; overflow: hidden;
+  border: 2px solid var(--seaorb-accent); border-radius: 4px;
+}
+.seaorb-view360-view canvas { display: block; width: 100%; cursor: grab; touch-action: pan-y; }
+.seaorb-view360-view canvas:active { cursor: grabbing; }
+.seaorb-view360-controls {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem;
+  margin: 0.6rem 1rem 0 2.7rem;
+  font-family: var(--seaorb-display); font-size: 0.85rem; color: var(--seaorb-ink); text-align: left;
+}
+.seaorb-view360-controls button {
+  padding: 0.25rem 0.7rem;
+  border: 1px solid var(--seaorb-accent); border-radius: 6px;
+  background: var(--seaorb-white); color: var(--seaorb-accent-dark);
+  font: inherit; font-weight: 700; cursor: pointer;
+  transition: background-color 150ms var(--seaorb-ease), color 150ms var(--seaorb-ease);
+}
+.seaorb-view360-controls button:hover { background: var(--seaorb-current-bg); }
+.seaorb-view360-controls button[aria-pressed="true"] { background: var(--seaorb-accent); color: var(--seaorb-white); }
+.seaorb-view360-readout { font-variant-numeric: tabular-nums; }
+.seaorb-view360-hint { flex-basis: 100%; font-size: 0.8rem; color: var(--seaorb-muted); }
+@media (max-width: 540px) {
+  .seaorb-view360-frame-wrap { padding: 0.15rem 0.6rem 1.45rem 2.4rem; }
+  .seaorb-view360-view, .seaorb-view360-controls { margin-left: 0; margin-right: 0; }
+  .seaorb-view360-tick { font-size: 11px; }
+}
+@media print {
+  .bd-article .seaorb-view360 { display: none; }
+  .bd-article figure.seaorb-view360-live img.seaorb-view360-fallback { display: block; }
 }

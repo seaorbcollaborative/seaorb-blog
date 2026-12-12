@@ -33,13 +33,15 @@ MAX_WIDTH = 2400
 SUMMARY_MAX = 300
 
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg"}
-POST_EXT = IMAGE_EXT | {".md", ".bib"}
+# A CSV only as the numbers of a {chart} (theme/seaorb_blog.py), listed in SOURCES.md.
+DATA_EXT = {".csv"}
+POST_EXT = IMAGE_EXT | DATA_EXT | {".md", ".bib"}
 # The post authors copy; checked like a post, but its header names no real
 # author or category.
 TEMPLATE_DIR = "post-template"
-SITE_EXT = {".md", ".yml", ".yaml", ".py", ".txt", ".in", ".html", ".css", ".svg", ".bib", ".sh"}
+SITE_EXT = {".md", ".yml", ".yaml", ".py", ".txt", ".in", ".html", ".css", ".js", ".svg", ".bib", ".sh"}
 SITE_NAMES = {"Makefile", "LICENSE", "_headers", "CODEOWNERS", "pre-push", ".gitignore", ".gitattributes"}
-TEXT_EXT = {".md", ".yml", ".yaml", ".py", ".txt", ".in", ".html", ".css", ".js", ".bib", ".sh", ".svg"}
+TEXT_EXT = {".md", ".yml", ".yaml", ".py", ".txt", ".in", ".html", ".css", ".js", ".bib", ".sh", ".svg", ".csv"}
 
 # Server code on the blog's host would receive SeaOrb's sign-in cookie.
 SERVER_CODE = {"functions", "_worker.js", "_routes.json", "_redirects", "wrangler.toml", "wrangler.json", "wrangler.jsonc"}
@@ -83,7 +85,7 @@ POST_PATTERNS = [
     ("an reStructuredText raw block", re.compile(r"^\s*\.\.\s+(?:raw|include)::", re.M)),
     ("math (not supported yet: it would load MathJax from a CDN)", re.compile(r"\{math\}|\$\$")),
     ("an image from another site", re.compile(
-        r"!\[[^\]]*\]\(\s*<?https?:|^[ \t]*(?:`{3,}|:{3,})\s*\{(?:figure|image)\}\s+https?:", re.M | re.I)),
+        r"!\[[^\]]*\]\(\s*<?https?:|^[ \t]*(?:`{3,}|:{3,})\s*\{(?:figure|image|chart|view360)\}\s+https?:", re.M | re.I)),
 ]
 
 SVG_NS = "{http://www.w3.org/2000/svg}"
@@ -154,7 +156,7 @@ def check_file(path: str, data: bytes, is_link: bool, problems: Problems) -> Non
 
     if in_posts:
         if ext not in POST_EXT and p.name != "SOURCES.md":
-            problems.add(path, f"a {ext or 'extensionless'} file in posts/; only .md, .bib and images may go there")
+            problems.add(path, f"a {ext or 'extensionless'} file in posts/; only .md, .bib, images and a chart's .csv may go there")
     elif p.parts[0] == ".github" or p.parts[0] == ".claude" or p.parts[0] == ".githooks":
         if ext not in {".md", ".yml", ".yaml"} and p.name not in SITE_NAMES:
             problems.add(path, f"a {ext or 'extensionless'} file where only .md and .yml files belong")
@@ -323,7 +325,7 @@ def svg_problems(data: bytes) -> list[str]:
 
 FRONT = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 IMAGE_REF = re.compile(r"!\[([^\]]*)\]\(\s*<?([^)\s>]+)")
-DIRECTIVE_REF = re.compile(r"^([ \t]*)(`{3,}|:{3,})\s*\{(figure|image)\}\s+(\S+)\s*$", re.M)
+DIRECTIVE_REF = re.compile(r"^([ \t]*)(`{3,}|:{3,})\s*\{(figure|image|chart|view360)\}\s+(\S+)\s*$", re.M)
 
 
 def load_yaml(source, path: str, problems: Problems):
@@ -440,7 +442,8 @@ def check_header(index, text, folder, categories, authors, template, problems) -
 
 def check_images(folder, files, text, source, problems) -> None:
     images = {PurePosixPath(f).name for f in files if PurePosixPath(f).suffix.lower() in IMAGE_EXT}
-    used = set()
+    data_files = {PurePosixPath(f).name for f in files if PurePosixPath(f).suffix.lower() in DATA_EXT}
+    used, used_data = set(), set()
     for alt, target in IMAGE_REF.findall(text):
         used.add(target)
         if not alt.strip():
@@ -451,24 +454,37 @@ def check_images(folder, files, text, source, problems) -> None:
         used.add(target)
         start = text.count("\n", 0, m.start()) + 1
         options = []
-        for line in lines[start:start + 12]:
+        for line in lines[start:start + 20]:
             if not line.strip().startswith(":"):
                 break
             options.append(line.strip())
         if not any(o.startswith(":alt:") and len(o) > 6 for o in options):
             problems.add(f"{folder}/index.md", f"figure {target} needs :alt: text")
+        if m.group(3) == "chart":
+            data = [o.split(None, 1)[1] for o in options if o.startswith(":data:") and len(o.split()) == 2]
+            if not data:
+                problems.add(f"{folder}/index.md", f"chart {target} needs :data: naming a CSV in the post's folder")
+            used_data.update(data)
+        if m.group(3) == "view360":
+            erp = [o.split(None, 1)[1] for o in options if o.startswith(":erp:") and len(o.split()) == 2]
+            if not erp:
+                problems.add(f"{folder}/index.md", f"view360 {target} needs :erp: naming the 360 frame in the post's folder")
+            used.update(erp)
     for target in sorted(used):
         if "/" in target or target not in images:
             problems.add(f"{folder}/index.md", f"image {target} must be a file in the post's own folder")
-    for name in sorted(images - used):
+    for target in sorted(used_data):
+        if "/" in target or target not in data_files:
+            problems.add(f"{folder}/index.md", f"chart data {target} must be a .csv file in the post's own folder")
+    for name in sorted((images - used) | (data_files - used_data)):
         problems.add(f"{folder}/{name}", "not used by the post; remove it")
-    if images:
+    if images or data_files:
         sources_path = f"{folder}/SOURCES.md"
         if sources_path not in files:
-            problems.add(folder, "needs SOURCES.md listing each image's source and licence")
+            problems.add(folder, "needs SOURCES.md listing each image's and data file's source and licence")
         else:
             listed = source.read(sources_path).decode("utf-8", "replace")
-            for name in sorted(images):
+            for name in sorted(images | data_files):
                 if name not in listed:
                     problems.add(sources_path, f"does not list {name}")
 
