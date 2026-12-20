@@ -109,6 +109,22 @@ Then exactly one `# Title`, in sentence case.
   shows the frame with the part a 90° camera would see outlined, and that
   view, which the reader drags or aims by clicking the frame. Readers without
   scripts see the image. `SOURCES.md` lists the frame too.
+- **A 3D diagram a reader can turn**: a `{scene3d}` block is a figure whose
+  image is the diagram as it prints, plus `:data:`, a JSON file in the post's
+  folder holding its points, lines and steps (and an optional `:splat:`
+  `.splatbin` tile). The site's own script draws it, with a button for each
+  step, and the reader drags to turn and scrolls to zoom. Readers without
+  scripts see the image. `SOURCES.md` lists the data files too.
+- **A 3D Gaussian splat a reader can orbit**: a `{splat3d}` block pairs a
+  print fallback image with `:data:` (presets JSON) and `:splat:` (a SOGS v1
+  `.splatbin` file, at most 5 MiB). `seaorb-splat3d.js` renders it in WebGL2
+  with photo and habitat-label views; readers without WebGL2 or scripts see
+  the image. `SOURCES.md` lists both files.
+- **A 360 full-model point inspector**: a `{pointcard}` block pairs a print
+  fallback image with `:data:` (JSON) and `:crops:` (360 image and overlay
+  masks). `seaorb-pointcard.js` lets readers drag a crosshair across the
+  360 frame to inspect live class probabilities, ecological attributes and
+  language descriptions. `SOURCES.md` lists the JSON and images.
 - **Dense pixel maps a reader can inspect**: a `{densemap}` block is a figure
   whose image is the static fallback as it prints, plus `:data:`, a validated
   JSON file in the post's folder, and `:frames:`, the space-separated frame
@@ -121,7 +137,8 @@ Then exactly one `# Title`, in sentence case.
   a `{bibliography}` block with `:filter: docname in docnames`.
 - **Not allowed**: raw HTML that runs or loads anything, `{raw}`, `{include}`
   or `{math}` blocks (no math yet), images from other sites, video, PDF,
-  notebooks, archives, or a CSV that is not a `{chart}`'s data.
+  notebooks, archives, or data files that do not belong to a `{chart}`,
+  `{scene3d}`, `{splat3d}`, `{pointcard}` or `{densemap}` block.
 
 If something private is pushed by mistake, tell the owner at once; deleting
 the branch is not enough.

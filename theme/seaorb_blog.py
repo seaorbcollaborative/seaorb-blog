@@ -20,6 +20,11 @@
   as they print, plus the bare frame, which theme/static/seaorb-view360.js
   (loaded only on pages with one) turns into a viewer: the reader drags to
   look around, or clicks the frame to look there.
+- Gives posts `{scene3d}`: a figure whose image is the diagram as it
+  prints, plus a JSON file in the post's folder (layers of points and lines,
+  and the steps that show, move and recolour them), checked here, which
+  theme/static/seaorb-scene3d.js (loaded only on pages with one) draws as a
+  3D diagram the reader steps through and turns.
 - After the build, writes /404.html, the page Cloudflare Pages serves for
   an address that does not exist (without it Pages serves the front page,
   status 200), and _headers, the response headers Pages serves, from
@@ -635,7 +640,17 @@ def view360_payload(options: dict) -> dict:
     fov = options.get("fov", 90)
     if not 30 <= fov <= 120:
         raise ChartError(":fov: runs from 30 to 120 degrees")
-    return {"v": 1, "fov": fov, "aspect": 0.75, "views": views, "start": start}
+    skipped = []
+    if options.get("skipped"):
+        known = {v["name"] for v in views}
+        for nm in options["skipped"].split():
+            if nm not in known:
+                raise ChartError(f":skipped: {nm!r} is not one of the :views:")
+            skipped.append(nm)
+    out = {"v": 1, "fov": fov, "aspect": 0.75, "views": views, "start": start}
+    if skipped:
+        out["skipped"] = skipped
+    return out
 
 
 class View360(Figure):
@@ -644,26 +659,21 @@ class View360(Figure):
     :::{view360} figure.png
     :erp: frame.webp
     :views: b=-60,-8 c=0,-43.6
+    :skipped: upleft up
     :start: c
     :fov: 90
     :alt: What the figure shows.
     :name: fig-frame
     The caption.
     :::
-
-    The image is the figure as it prints, and what a reader without scripts
-    sees. :erp: is the bare equirectangular frame (longitude -180 to 180
-    across, latitude 90 at the top), an image in the post's own folder. Each
-    of :views: is a view the reader can jump to, named as the caption names
-    it, by yaw (degrees right of the frame's centre) and pitch (up).
     """
 
     option_spec = {**Figure.option_spec, "erp": directives.unchanged_required, "views": directives.unchanged,
-                   "start": directives.unchanged, "fov": directives.positive_int}
+                   "skipped": directives.unchanged, "start": directives.unchanged, "fov": directives.positive_int}
 
     def run(self) -> list[nodes.Node]:
         env = self.state.document.settings.env
-        view = {k: self.options.pop(k) for k in ("erp", "views", "start", "fov") if k in self.options}
+        view = {k: self.options.pop(k) for k in ("erp", "views", "skipped", "start", "fov") if k in self.options}
         result = super().run()
         figure = next((n for n in result if isinstance(n, nodes.figure)), None)
         if figure is None:
@@ -694,13 +704,403 @@ class View360(Figure):
         return result
 
 
+# -- A 3D diagram the reader steps through and turns: {scene3d} ---------------
+
+SCENE_FILE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*\.json")
+SCENE_ID = re.compile(r"[a-z0-9]{1,16}")
+SCENE_SET = re.compile(r"[a-z]{1,12}")
+SCENE_HEX = re.compile(r"#[0-9a-f]{6}")
+SCENE_BYTES_MAX = 2 * 1024 * 1024
+SCENE_POINTS_MAX = 200_000
+SCENE_LAYERS_MAX = 64
+SCENE_STEPS_MAX = 12
+SCENE_KINDS = ("points", "path", "segments", "links")
+
+
+def _scene_number(v, where: str, lo: float, hi: float) -> float:
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or not lo <= v <= hi:
+        raise ChartError(f"{where} must be a number from {lo} to {hi}")
+    return float(v)
+
+
+def _scene_text(v, where: str, most: int) -> str:
+    if not isinstance(v, str) or len(v) > most or any(ord(c) < 32 for c in v):
+        raise ChartError(f"{where} must be one line of text, at most {most} characters")
+    return v
+
+
+def _scene_bytes(v, where: str) -> bytes:
+    if not isinstance(v, str):
+        raise ChartError(f"{where} must be base64 text")
+    try:
+        return base64.b64decode(v, validate=True)
+    except (ValueError, TypeError):
+        raise ChartError(f"{where} is not valid base64") from None
+
+
+def _scene_keys(d, where: str, required: set, optional: set) -> None:
+    if not isinstance(d, dict):
+        raise ChartError(f"{where} must be an object")
+    missing, unknown = required - d.keys(), d.keys() - required - optional
+    if missing or unknown:
+        raise ChartError(f"{where}: missing {sorted(missing)}, unknown {sorted(unknown)}")
+
+
+def scene3d_payload(raw: bytes) -> dict:
+    """A {scene3d} diagram, checked field by field and written out again
+    with only the fields the script reads. Raises ChartError."""
+    try:
+        data = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as err:
+        raise ChartError(f"not JSON: {err}") from None
+    _scene_keys(data, "the diagram", {"v", "up", "fov", "aspect", "q", "layers", "steps"}, {"unit"})
+    if data["v"] != 1 or data["up"] != "z":
+        raise ChartError("only version 1, z up, is supported")
+    out = {"v": 1, "fov": _scene_number(data["fov"], "fov", 15, 90),
+           "aspect": _scene_number(data["aspect"], "aspect", 0.3, 1.5),
+           "q": _scene_number(data["q"], "q", 1e-6, 1.0), "layers": [], "steps": []}
+    layers = data["layers"]
+    if not isinstance(layers, list) or not 1 <= len(layers) <= SCENE_LAYERS_MAX:
+        raise ChartError(f"layers: 1 to {SCENE_LAYERS_MAX} of them")
+    counts, sets, total = {}, {}, 0
+    for i, L in enumerate(layers):
+        where = f"layer {i + 1}"
+        if not isinstance(L, dict) or L.get("kind") not in SCENE_KINDS:
+            raise ChartError(f"{where}: kind must be one of {', '.join(SCENE_KINDS)}")
+        kind = L["kind"]
+        need = {"id", "kind"} | ({"a", "b", "pairs"} if kind == "links" else {"xyz"})
+        extra = {"points": {"size", "colours"}, "path": {"colour", "width"},
+                 "segments": {"colour", "width", "weights"}, "links": {"colour", "width"}}[kind]
+        _scene_keys(L, where, need | ({"colours"} if kind == "points" else set()), extra)
+        if not isinstance(L["id"], str) or not SCENE_ID.fullmatch(L["id"]) or L["id"] in counts:
+            raise ChartError(f"{where}: id must be 1-16 lowercase letters or digits, used once")
+        o = {"id": L["id"], "kind": kind}
+        where = f"layer {L['id']}"
+        if kind != "links":
+            xyz = _scene_bytes(L["xyz"], f"{where} xyz")
+            if len(xyz) == 0 or len(xyz) % 6:
+                raise ChartError(f"{where} xyz must hold whole int16 x, y, z triples")
+            n = len(xyz) // 6
+            total += n
+            counts[L["id"]] = n
+            o["xyz"] = base64.b64encode(xyz).decode("ascii")
+        if kind == "points":
+            o["size"] = _scene_number(L.get("size", 2), f"{where} size", 1, 12)
+            cs = L["colours"]
+            if not isinstance(cs, dict) or not 1 <= len(cs) <= 4:
+                raise ChartError(f"{where} colours: 1 to 4 named colour sets")
+            o["colours"] = {}
+            for name, c in cs.items():
+                if not SCENE_SET.fullmatch(name):
+                    raise ChartError(f"{where}: colour set name {name!r} must be 1-12 lowercase letters")
+                if isinstance(c, dict) and "rgb" in c:
+                    _scene_keys(c, f"{where} {name}", {"rgb"}, set())
+                    rgb = _scene_bytes(c["rgb"], f"{where} {name} rgb")
+                    if len(rgb) != 3 * n:
+                        raise ChartError(f"{where} {name}: rgb must hold 3 bytes per point")
+                    o["colours"][name] = {"rgb": c["rgb"]}
+                else:
+                    _scene_keys(c, f"{where} {name}", {"idx", "palette"}, set())
+                    idx = _scene_bytes(c["idx"], f"{where} {name} idx")
+                    pal = c["palette"]
+                    if (not isinstance(pal, list) or not 1 <= len(pal) <= 16
+                            or not all(isinstance(h, str) and SCENE_HEX.fullmatch(h) for h in pal)):
+                        raise ChartError(f"{where} {name}: palette must be 1 to 16 colours like #045b4c")
+                    if len(idx) != n or (idx and max(idx) >= len(pal)):
+                        raise ChartError(f"{where} {name}: idx must hold one palette index per point")
+                    o["colours"][name] = {"idx": c["idx"], "palette": pal}
+            sets[L["id"]] = set(o["colours"])
+        else:
+            colour = L.get("colour", "#242d2b")
+            if not isinstance(colour, str) or not SCENE_HEX.fullmatch(colour):
+                raise ChartError(f"{where} colour must be like #045b4c")
+            o["colour"] = colour
+            o["width"] = _scene_number(L.get("width", 1), f"{where} width", 0.5, 8)
+        if kind == "segments":
+            if counts[L["id"]] % 2:
+                raise ChartError(f"{where}: segments need two points each")
+            if "weights" in L:
+                w = L["weights"]
+                if not isinstance(w, list) or len(w) != counts[L["id"]] // 2:
+                    raise ChartError(f"{where}: one weight per segment")
+                o["weights"] = [_scene_number(v, f"{where} weight", 0, 1) for v in w]
+        if kind == "links":
+            for end in ("a", "b"):
+                if L[end] not in sets:
+                    raise ChartError(f"{where}: {end} must name an earlier points layer")
+            pairs = L["pairs"]
+            if (not isinstance(pairs, list) or not pairs or len(pairs) % 2
+                    or not all(isinstance(v, int) and not isinstance(v, bool) for v in pairs)):
+                raise ChartError(f"{where}: pairs must be point numbers, two by two")
+            if not all(0 <= pairs[k] < counts[L["a"] if k % 2 == 0 else L["b"]] for k in range(len(pairs))):
+                raise ChartError(f"{where}: a pair names a point its layer does not have")
+            o.update(a=L["a"], b=L["b"], pairs=pairs)
+            counts[L["id"]] = 0
+        out["layers"].append(o)
+    if total > SCENE_POINTS_MAX:
+        raise ChartError(f"{total} points; at most {SCENE_POINTS_MAX}")
+    steps = data["steps"]
+    if not isinstance(steps, list) or not 1 <= len(steps) <= SCENE_STEPS_MAX:
+        raise ChartError(f"steps: 1 to {SCENE_STEPS_MAX} of them")
+    for i, st in enumerate(steps):
+        where = f"step {i + 1}"
+        _scene_keys(st, where, {"name", "view", "show"}, {"note", "legend", "splat"})
+        o = {"name": _scene_text(st["name"], f"{where} name", 40),
+             "note": _scene_text(st.get("note", ""), f"{where} note", 500)}
+        if "splat" in st:
+            if not isinstance(st["splat"], bool):
+                raise ChartError(f"{where} splat must be true or false")
+            o["splat"] = st["splat"]
+        v = st["view"]
+        _scene_keys(v, f"{where} view", {"target", "dist", "yaw", "pitch"}, set())
+        if not isinstance(v["target"], list) or len(v["target"]) != 3:
+            raise ChartError(f"{where} view target must be x, y, z")
+        o["view"] = {"target": [_scene_number(x, f"{where} view target", -1e4, 1e4) for x in v["target"]],
+                     "dist": _scene_number(v["dist"], f"{where} view dist", 1e-3, 1e5),
+                     "yaw": _scene_number(v["yaw"], f"{where} view yaw", -180, 180),
+                     "pitch": _scene_number(v["pitch"], f"{where} view pitch", 5, 88)}
+        legend = st.get("legend", [])
+        if not isinstance(legend, list) or len(legend) > 8:
+            raise ChartError(f"{where} legend: at most 8 entries")
+        o["legend"] = []
+        for e in legend:
+            if (not isinstance(e, list) or len(e) != 2 or not isinstance(e[1], str)
+                    or not SCENE_HEX.fullmatch(e[1])):
+                raise ChartError(f"{where} legend: each entry is [text, #rrggbb]")
+            o["legend"].append([_scene_text(e[0], f"{where} legend", 40), e[1]])
+        show = st["show"]
+        if not isinstance(show, dict):
+            raise ChartError(f"{where} show must be an object")
+        o["show"] = {}
+        for lid, how in show.items():
+            if lid not in counts:
+                raise ChartError(f"{where} shows {lid!r}, which is not a layer")
+            _scene_keys(how, f"{where} {lid}", set(), {"alpha", "t", "colour", "delay", "tip"})
+            h = {}
+            if "alpha" in how:
+                h["alpha"] = _scene_number(how["alpha"], f"{where} {lid} alpha", 0, 1)
+            if "t" in how:
+                T = how["t"]
+                _scene_keys(T, f"{where} {lid} t", {"s", "yaw", "t"}, set())
+                if not isinstance(T["t"], list) or len(T["t"]) != 3:
+                    raise ChartError(f"{where} {lid}: t.t must be x, y, z")
+                h["t"] = {"s": _scene_number(T["s"], f"{where} {lid} s", 1e-3, 1e3),
+                          "yaw": _scene_number(T["yaw"], f"{where} {lid} yaw", -360, 360),
+                          "t": [_scene_number(x, f"{where} {lid} t", -1e4, 1e4) for x in T["t"]]}
+            if "colour" in how:
+                if how["colour"] not in sets.get(lid, set()):
+                    raise ChartError(f"{where} {lid}: colour must name one of the layer's colour sets")
+                h["colour"] = how["colour"]
+            if "delay" in how:
+                h["delay"] = _scene_number(how["delay"], f"{where} {lid} delay", 0, 5000)
+            if "tip" in how:
+                h["tip"] = _scene_text(how["tip"], f"{where} {lid} tip", 240)
+            o["show"][lid] = h
+        out["steps"].append(o)
+    return out
+
+
+SPLAT_FILE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*\.splatbin")
+SPLAT_BYTES_MAX = 5 * 1024 * 1024
+
+
+class splat_asset(nodes.General, nodes.Element):
+    """Inert <template> holding a Sphinx download_reference to a .splatbin file."""
+
+
+def _visit_splat_asset(self, node) -> None:
+    self.body.append('<template class="seaorb-splat-asset">')
+
+
+def _depart_splat_asset(self, node) -> None:
+    self.body.append("</template>\n")
+
+
+class pointcard_crops(nodes.General, nodes.Element):
+    """Inert <template> holding Sphinx image nodes for a {pointcard}'s crops."""
+
+
+def _visit_pointcard_crops(self, node) -> None:
+    self.body.append('<template class="seaorb-pointcard-crops">')
+
+
+def _depart_pointcard_crops(self, node) -> None:
+    self.body.append("</template>\n")
+
+
+def _validate_splatbin(env, name: str) -> Path:
+    if not SPLAT_FILE.fullmatch(name):
+        raise ChartError(":splat: must name a .splatbin file in the post's own folder")
+    path = _post_file(env, name)
+    env.note_dependency(str(path))
+    raw = path.read_bytes()
+    if len(raw) > SPLAT_BYTES_MAX:
+        raise ChartError(f"{name} is over {SPLAT_BYTES_MAX // 1048576} MiB")
+    if len(raw) < 16 or raw[:4] != b"SOGS":
+        raise ChartError(f"{name} is not a valid SOGS .splatbin file")
+    return path
+
+
+def _splat_template_node(env, name: str) -> splat_asset:
+    tmpl = splat_asset()
+    ref = addnodes.download_reference(name, name, reftarget=name, refdoc=env.docname, refexplicit=True)
+    tmpl += ref
+    return tmpl
+
+
+class Scene3D(Figure):
+    """A 3D diagram the reader steps through, turns and zooms.
+
+    :::{scene3d} figure.png
+    :data: diagram.json
+    :splat: optional-tile.splatbin
+    :alt: What the figure shows.
+    :name: fig-diagram
+    The caption.
+    :::
+    """
+
+    option_spec = {**Figure.option_spec, "data": directives.unchanged_required, "splat": directives.unchanged}
+
+    def run(self) -> list[nodes.Node]:
+        env = self.state.document.settings.env
+        name = self.options.pop("data", "")
+        splat_name = self.options.pop("splat", "")
+        result = super().run()
+        figure = next((n for n in result if isinstance(n, nodes.figure)), None)
+        if figure is None:
+            return result
+        try:
+            if not SCENE_FILE.fullmatch(name):
+                raise ChartError(":data: must name a .json file in the post's own folder")
+            path = _post_file(env, name)
+            env.note_dependency(str(path))
+            raw = path.read_bytes()
+            if len(raw) > SCENE_BYTES_MAX:
+                raise ChartError(f"{name} is over {SCENE_BYTES_MAX // 1048576} MiB")
+            payload = scene3d_payload(raw)
+            if splat_name:
+                _validate_splatbin(env, splat_name)
+        except (ChartError, OSError) as err:
+            logger.warning(f"scene3d: {err}", location=(env.docname, self.lineno))
+            return result
+        figure["classes"].append("seaorb-scene3d-figure")
+        at = next((i for i, c in enumerate(figure.children) if isinstance(c, nodes.caption)), len(figure))
+        figure.insert(at, chart_data(kind="scene3d", payload=json.dumps(payload, separators=(",", ":"))))
+        if splat_name:
+            figure.insert(at + 1, _splat_template_node(env, splat_name))
+        return result
+
+
+class Splat3D(Figure):
+    """An interactive WebGL2 3D Gaussian splat figure.
+
+    :::{splat3d} fallback.webp
+    :splat: tile.splatbin
+    :data: tile.json
+    :alt: What the figure shows.
+    :name: fig-splat
+    The caption.
+    :::
+    """
+
+    option_spec = {**Figure.option_spec, "splat": directives.unchanged_required, "data": directives.unchanged_required}
+
+    def run(self) -> list[nodes.Node]:
+        env = self.state.document.settings.env
+        splat_name = self.options.pop("splat", "")
+        data_name = self.options.pop("data", "")
+        result = super().run()
+        figure = next((n for n in result if isinstance(n, nodes.figure)), None)
+        if figure is None:
+            return result
+        try:
+            _validate_splatbin(env, splat_name)
+            if not SCENE_FILE.fullmatch(data_name):
+                raise ChartError(":data: must name a .json file in the post's own folder")
+            dpath = _post_file(env, data_name)
+            env.note_dependency(str(dpath))
+            raw = dpath.read_bytes()
+            if len(raw) > 512 * 1024:
+                raise ChartError(f"{data_name} is over 512 KiB")
+            meta = json.loads(raw.decode("utf-8"))
+            if not isinstance(meta, dict) or not isinstance(meta.get("presets"), list) or not meta["presets"]:
+                raise ChartError(f"{data_name} must be a JSON object with a non-empty presets list")
+        except (ChartError, OSError, UnicodeDecodeError, json.JSONDecodeError) as err:
+            logger.warning(f"splat3d: {err}", location=(env.docname, self.lineno))
+            return result
+        figure["classes"].append("seaorb-splat3d-figure")
+        at = next((i for i, c in enumerate(figure.children) if isinstance(c, nodes.caption)), len(figure))
+        figure.insert(at, chart_data(kind="splat3d", payload=json.dumps(meta, separators=(",", ":"))))
+        figure.insert(at + 1, _splat_template_node(env, splat_name))
+        return result
+
+
+class PointCard(Figure):
+    """An interactive single-point habitat record inspector.
+
+    :::{pointcard} point-card.webp
+    :data: point-card.json
+    :crops: point-kelp.webp point-eelgrass.webp point-algae.webp
+    :alt: What the figure shows.
+    :name: fig-point-card
+    The caption.
+    :::
+    """
+
+    option_spec = {**Figure.option_spec, "data": directives.unchanged_required, "crops": directives.unchanged_required}
+
+    def run(self) -> list[nodes.Node]:
+        env = self.state.document.settings.env
+        data_name = self.options.pop("data", "")
+        crops_opt = self.options.pop("crops", "")
+        result = super().run()
+        figure = next((n for n in result if isinstance(n, nodes.figure)), None)
+        if figure is None:
+            return result
+        try:
+            if not SCENE_FILE.fullmatch(data_name):
+                raise ChartError(":data: must name a .json file in the post's own folder")
+            dpath = _post_file(env, data_name)
+            env.note_dependency(str(dpath))
+            raw = dpath.read_bytes()
+            if len(raw) > 1024 * 1024:
+                raise ChartError(f"{data_name} is over 1 MiB")
+            meta = json.loads(raw.decode("utf-8"))
+            is_v1 = isinstance(meta, dict) and isinstance(meta.get("points"), list) and bool(meta["points"])
+            is_v2 = (isinstance(meta, dict) and meta.get("mode") == "erp-seg"
+                     and isinstance(meta.get("grid_w"), int) and isinstance(meta.get("grid_h"), int))
+            if not (is_v1 or is_v2):
+                raise ChartError(f"{data_name} must hold a non-empty points list or an erp-seg grid")
+            crops = crops_opt.split()
+            if not crops:
+                raise ChartError(":crops: must list one or more image files in the post's own folder")
+            for cname in crops:
+                if not VIEW_IMAGE.fullmatch(cname):
+                    raise ChartError(f":crops: {cname!r} must be a PNG, JPEG or WebP image")
+                _post_file(env, cname)
+        except (ChartError, OSError, UnicodeDecodeError, json.JSONDecodeError) as err:
+            logger.warning(f"pointcard: {err}", location=(env.docname, self.lineno))
+            return result
+        figure["classes"].append("seaorb-pointcard-figure")
+        at = next((i for i, c in enumerate(figure.children) if isinstance(c, nodes.caption)), len(figure))
+        tmpl = pointcard_crops()
+        for cname in crops:
+            tmpl += nodes.image(uri=cname, alt=cname)
+        figure.insert(at, chart_data(kind="pointcard", payload=json.dumps(meta, separators=(",", ":"))))
+        figure.insert(at + 1, tmpl)
+        return result
+
+
 def _chart_script(app: Sphinx, pagename, templatename, context, doctree) -> None:
-    # Only pages with a chart or a viewer load its script. A file added in
-    # this event goes on this page alone.
+    # Only pages with a chart or a viewer load its script. Load splat3d before
+    # scene3d so window.SeaOrbSplat is ready when a scene3d step uses :splat:.
     if doctree is None:
         return
     kinds = {n.get("kind", "chart") for n in doctree.findall(chart_data)}
-    for kind in sorted(kinds):
+    if any(True for _ in doctree.findall(splat_asset)):
+        kinds.add("splat3d")
+    for kind in sorted(kinds, key=lambda k: (0 if k == "splat3d" else 1, k)):
         app.add_js_file(f"seaorb-{kind}.js", loading_method="defer")
 
 
@@ -709,9 +1109,16 @@ def setup(app: Sphinx) -> dict:
                  latex=(_skip_node, None))
     app.add_directive("chart", Chart)
     app.add_directive("view360", View360)
+    app.add_directive("scene3d", Scene3D)
+    app.add_directive("splat3d", Splat3D)
+    app.add_directive("pointcard", PointCard)
     from densemap_directive import register_densemap
     register_densemap(app, chart_data)
     app.add_node(view360_frame, html=(_visit_view360_frame, _depart_view360_frame),
+                 text=(_skip_node, None), latex=(_skip_node, None))
+    app.add_node(splat_asset, html=(_visit_splat_asset, _depart_splat_asset),
+                 text=(_skip_node, None), latex=(_skip_node, None))
+    app.add_node(pointcard_crops, html=(_visit_pointcard_crops, _depart_pointcard_crops),
                  text=(_skip_node, None), latex=(_skip_node, None))
     app.connect("html-page-context", _chart_script)
     app.add_node(details, html=(_visit_details, _depart_details), text=(_skip, _skip), latex=(_skip, _skip))
@@ -730,6 +1137,6 @@ def setup(app: Sphinx) -> dict:
     app.connect("html-page-context", _drop_page_scripts, priority=900)
     app.connect("build-finished", _write_headers)
     # Raised whenever the nodes this extension leaves in a document change, so
-    # an incremental build reads every post again (3: {densemap} interactive
+    # an incremental build reads every post again (5: {densemap} interactive
     # pixel maps).
-    return {"env_version": 3, "parallel_read_safe": True, "parallel_write_safe": True}
+    return {"env_version": 5, "parallel_read_safe": True, "parallel_write_safe": True}

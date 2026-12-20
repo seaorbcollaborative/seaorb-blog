@@ -33,8 +33,9 @@ MAX_WIDTH = 2400
 SUMMARY_MAX = 300
 
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg"}
-# A CSV for a {chart} or validated JSON for a {densemap} (theme/seaorb_blog.py), listed in SOURCES.md.
-DATA_EXT = {".csv", ".json"}
+# A CSV for {chart}, JSON for {scene3d}/{splat3d}/{pointcard}/{densemap}, and
+# SOGS v1 .splatbin (<= 5 MiB) for {splat3d}/{scene3d}, each listed in SOURCES.md.
+DATA_EXT = {".csv", ".json", ".splatbin"}
 POST_EXT = IMAGE_EXT | DATA_EXT | {".md", ".bib"}
 # The post authors copy; checked like a post, but its header names no real
 # author or category.
@@ -85,7 +86,7 @@ POST_PATTERNS = [
     ("an reStructuredText raw block", re.compile(r"^\s*\.\.\s+(?:raw|include)::", re.M)),
     ("math (not supported yet: it would load MathJax from a CDN)", re.compile(r"\{math\}|\$\$")),
     ("an image from another site", re.compile(
-        r"!\[[^\]]*\]\(\s*<?https?:|^[ \t]*(?:`{3,}|:{3,})\s*\{(?:figure|image|chart|view360)\}\s+https?:", re.M | re.I)),
+        r"!\[[^\]]*\]\(\s*<?https?:|^[ \t]*(?:`{3,}|:{3,})\s*\{(?:figure|image|chart|view360|scene3d|splat3d|pointcard)\}\s+https?:", re.M | re.I)),
 ]
 
 SVG_NS = "{http://www.w3.org/2000/svg}"
@@ -156,7 +157,7 @@ def check_file(path: str, data: bytes, is_link: bool, problems: Problems) -> Non
 
     if in_posts:
         if ext not in POST_EXT and p.name != "SOURCES.md":
-            problems.add(path, f"a {ext or 'extensionless'} file in posts/; only .md, .bib, images and a chart's .csv may go there")
+            problems.add(path, f"a {ext or 'extensionless'} file in posts/; only .md, .bib, images, a chart's .csv and a scene3d's .json may go there")
     elif p.parts[0] == ".github" or p.parts[0] == ".claude" or p.parts[0] == ".githooks":
         if ext not in {".md", ".yml", ".yaml"} and p.name not in SITE_NAMES:
             problems.add(path, f"a {ext or 'extensionless'} file where only .md and .yml files belong")
@@ -166,6 +167,8 @@ def check_file(path: str, data: bytes, is_link: bool, problems: Problems) -> Non
     if ext in IMAGE_EXT:
         for what in image_problems(ext, data, check_width=in_posts):
             problems.add(path, what)
+    if ext == ".splatbin" and (len(data) < 16 or data[:4] != b"SOGS"):
+        problems.add(path, "named .splatbin but does not start with a SOGS header")
 
     if ext in TEXT_EXT or p.name in SITE_NAMES:
         try:
@@ -325,7 +328,7 @@ def svg_problems(data: bytes) -> list[str]:
 
 FRONT = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 IMAGE_REF = re.compile(r"!\[([^\]]*)\]\(\s*<?([^)\s>]+)")
-DIRECTIVE_REF = re.compile(r"^([ \t]*)(`{3,}|:{3,})\s*\{(figure|image|chart|view360|densemap)\}\s+(\S+)\s*$", re.M)
+DIRECTIVE_REF = re.compile(r"^([ \t]*)(`{3,}|:{3,})\s*\{(figure|image|chart|view360|scene3d|splat3d|pointcard|densemap)\}\s+(\S+)\s*$", re.M)
 
 
 def load_yaml(source, path: str, problems: Problems):
@@ -465,6 +468,33 @@ def check_images(folder, files, text, source, problems) -> None:
             if not data:
                 problems.add(f"{folder}/index.md", f"chart {target} needs :data: naming a CSV in the post's folder")
             used_data.update(data)
+        if m.group(3) == "scene3d":
+            data = [o.split(None, 1)[1] for o in options if o.startswith(":data:") and len(o.split()) == 2]
+            if not data or not all(d.endswith(".json") for d in data):
+                problems.add(f"{folder}/index.md", f"scene3d {target} needs :data: naming a .json file in the post's folder")
+            used_data.update(data)
+            splat = [o.split(None, 1)[1] for o in options if o.startswith(":splat:") and len(o.split()) == 2]
+            if splat and not all(s.endswith(".splatbin") for s in splat):
+                problems.add(f"{folder}/index.md", f"scene3d {target}: :splat: must name a .splatbin file")
+            used_data.update(splat)
+        if m.group(3) == "splat3d":
+            data = [o.split(None, 1)[1] for o in options if o.startswith(":data:") and len(o.split()) == 2]
+            splat = [o.split(None, 1)[1] for o in options if o.startswith(":splat:") and len(o.split()) == 2]
+            if not data or not all(d.endswith(".json") for d in data):
+                problems.add(f"{folder}/index.md", f"splat3d {target} needs :data: naming a .json file")
+            if not splat or not all(s.endswith(".splatbin") for s in splat):
+                problems.add(f"{folder}/index.md", f"splat3d {target} needs :splat: naming a .splatbin file")
+            used_data.update(data)
+            used_data.update(splat)
+        if m.group(3) == "pointcard":
+            data = [o.split(None, 1)[1] for o in options if o.startswith(":data:") and len(o.split()) == 2]
+            crops = [c for o in options if o.startswith(":crops:") for c in o.split()[1:]]
+            if not data or not all(d.endswith(".json") for d in data):
+                problems.add(f"{folder}/index.md", f"pointcard {target} needs :data: naming a .json file")
+            if not crops:
+                problems.add(f"{folder}/index.md", f"pointcard {target} needs :crops: listing crop images")
+            used_data.update(data)
+            used.update(crops)
         if m.group(3) == "view360":
             erp = [o.split(None, 1)[1] for o in options if o.startswith(":erp:") and len(o.split()) == 2]
             if not erp:
@@ -484,7 +514,7 @@ def check_images(folder, files, text, source, problems) -> None:
             problems.add(f"{folder}/index.md", f"image {target} must be a file in the post's own folder")
     for target in sorted(used_data):
         if "/" in target or target not in data_files:
-            problems.add(f"{folder}/index.md", f"data {target} must be a supported data file in the post's own folder")
+            problems.add(f"{folder}/index.md", f"data file {target} must be a file in the post's own folder")
     for name in sorted((images - used) | (data_files - used_data)):
         problems.add(f"{folder}/{name}", "not used by the post; remove it")
     if images or data_files:
