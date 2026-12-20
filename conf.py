@@ -57,6 +57,10 @@ if _bibfiles:
     bibtex_bibfiles = _bibfiles
     bibtex_default_style = "plain"
     bibtex_reference_style = "author_year"
+    # Each post lists its own references, numbered from [1]. The numbers
+    # repeat across posts, which sphinxcontrib-bibtex warns about, but every
+    # citation links to the entry on its own page, so the warning is noise.
+    suppress_warnings = ["bibtex.duplicate_label"]
 
 # -- MyST --------------------------------------------------------------------
 

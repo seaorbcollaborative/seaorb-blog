@@ -802,3 +802,268 @@ body:has(.bd-sidebar-primary.hide-on-wide) .seaorb-hero-inner {
   .bd-article .seaorb-view360 { display: none; }
   .bd-article figure.seaorb-view360-live img.seaorb-view360-fallback { display: block; }
 }
+
+/* -- {scene3d}: a 3D diagram to step through and turn (theme/static/seaorb-scene3d.js) -- */
+
+.bd-article figure.seaorb-scene3d-live img.seaorb-scene3d-fallback { display: none; }
+.bd-article .seaorb-scene3d { position: relative; border-radius: 6px; text-align: left; }
+.bd-article .seaorb-scene3d:focus { outline: none; }
+.bd-article .seaorb-scene3d:focus-visible { outline: 2px solid var(--seaorb-accent); outline-offset: 6px; }
+.seaorb-scene3d-steps { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.6rem; }
+.seaorb-scene3d-steps button {
+  font: inherit; font-size: 0.85rem; padding: 0.3rem 0.7rem; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--seaorb-border); background: var(--seaorb-white); color: var(--seaorb-ink);
+}
+.seaorb-scene3d-steps button:hover { background: var(--seaorb-current-bg); }
+.seaorb-scene3d-steps button[aria-pressed="true"] { background: var(--seaorb-accent); border-color: var(--seaorb-accent); color: var(--seaorb-white); }
+.seaorb-scene3d-stage { position: relative; border: 1px solid var(--seaorb-border); border-radius: 6px; overflow: hidden; background: var(--seaorb-bg); }
+.seaorb-scene3d-stage canvas { display: block; width: 100%; cursor: grab; touch-action: pan-y; }
+.seaorb-scene3d-stage canvas:active { cursor: grabbing; }
+.seaorb-scene3d-tip {
+  position: absolute; max-width: 18rem; padding: 0.35rem 0.55rem; border-radius: 4px; pointer-events: none;
+  background: var(--seaorb-ocean); color: var(--seaorb-white); font-size: 0.8rem; line-height: 1.35;
+}
+.seaorb-scene3d-tip[hidden] { display: none; }
+.seaorb-scene3d-legend { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; margin-top: 0.55rem; font-size: 0.85rem; color: var(--seaorb-ink); }
+.seaorb-scene3d-key { display: inline-flex; align-items: center; gap: 0.35rem; }
+.seaorb-scene3d-key > span:first-child { display: inline-flex; gap: 2px; }
+.seaorb-scene3d-swatch { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(8, 20, 26, 0.18); }
+.bd-article .seaorb-scene3d-note { margin: 0.5rem 0 0; font-size: 0.92rem; line-height: 1.45; color: var(--seaorb-text); min-height: 2.9em; }
+.bd-article .seaorb-scene3d-hint { margin: 0.45rem 0 0; font-size: 0.78rem; line-height: 1.45; color: var(--seaorb-muted); }
+.seaorb-scene3d-splat {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none;
+}
+.seaorb-scene3d-splat[hidden] { display: none; }
+.seaorb-scene3d-stage > canvas:not(.seaorb-scene3d-splat) { position: relative; z-index: 1; }
+.seaorb-scene3d-zoom {
+  position: absolute; right: 0.55rem; bottom: 0.55rem; z-index: 4;
+  display: inline-flex; gap: 0.25rem;
+}
+.seaorb-scene3d-zoom button {
+  font: inherit; font-size: 0.82rem; font-weight: 700; line-height: 1;
+  padding: 0.32rem 0.55rem; border-radius: 5px; cursor: pointer;
+  border: 1px solid var(--seaorb-border); background: rgba(255, 255, 255, 0.92); color: var(--seaorb-ink);
+  box-shadow: 0 1px 3px rgba(8, 20, 26, 0.10);
+}
+.seaorb-scene3d-zoom button:hover { background: var(--seaorb-current-bg); border-color: var(--seaorb-accent); }
+
+/* All-8 rig view tags & skipped-view button style inside {view360} */
+.seaorb-view360-vtag {
+  position: absolute; transform: translate(-50%, -50%); pointer-events: none;
+  padding: 0.04rem 0.28rem; border-radius: 3px;
+  font-family: var(--seaorb-display); font-size: 10px; font-weight: 700; line-height: 1.25;
+  color: #5d3906; background: rgba(255, 249, 237, 0.86); border: 1px solid rgba(201, 130, 22, 0.65);
+  white-space: nowrap;
+}
+.seaorb-view360-vtag.is-skipped {
+  color: #4b5553; background: rgba(242, 246, 245, 0.78); border: 1px dashed rgba(130, 145, 142, 0.75);
+  font-style: italic; font-weight: 600;
+}
+.seaorb-view360-controls button.is-skipped {
+  border-style: dashed; border-color: var(--seaorb-muted); color: var(--seaorb-muted);
+}
+.seaorb-view360-controls button.is-skipped[aria-pressed="true"] {
+  background: var(--seaorb-muted); border-color: var(--seaorb-muted); color: var(--seaorb-white);
+}
+
+/* -- {splat3d}: interactive WebGL2 Gaussian splat viewer (seaorb-splat3d.js) -- */
+
+.bd-article figure.seaorb-splat3d-live img.seaorb-splat3d-fallback { display: none; }
+.bd-article .seaorb-splat3d { position: relative; border-radius: 6px; text-align: left; }
+.bd-article .seaorb-splat3d:focus { outline: none; }
+.bd-article .seaorb-splat3d:focus-visible { outline: 2px solid var(--seaorb-accent); outline-offset: 6px; }
+.seaorb-splat3d-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 0.4rem 0.8rem; margin-bottom: 0.55rem;
+}
+.seaorb-splat3d-bar .seaorb-scene3d-steps { margin-bottom: 0; }
+.seaorb-splat3d-modes { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; }
+.seaorb-splat3d-toggle {
+  font: inherit; font-size: 0.8rem; font-weight: 600; padding: 0.28rem 0.65rem; border-radius: 6px;
+  cursor: pointer; border: 1px solid var(--seaorb-border); background: var(--seaorb-white); color: var(--seaorb-ink);
+}
+.seaorb-splat3d-toggle:hover { background: var(--seaorb-current-bg); }
+.seaorb-splat3d-toggle[aria-pressed="true"] {
+  background: var(--seaorb-ocean); border-color: var(--seaorb-ocean); color: var(--seaorb-white);
+}
+.seaorb-splat3d-stage { position: relative; }
+.seaorb-splat3d-stage > canvas.seaorb-splat3d-gl { position: relative; display: block; width: 100%; z-index: 1; }
+.seaorb-splat3d-stage > canvas.seaorb-splat3d-hud {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  cursor: grab; touch-action: pan-y; z-index: 2;
+}
+.seaorb-splat3d-stage > canvas.seaorb-splat3d-hud:active { cursor: grabbing; }
+.seaorb-splat3d-status {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5;
+  padding: 0.4rem 0.85rem; border-radius: 999px; font-size: 0.84rem; font-weight: 600;
+  background: rgba(255, 255, 255, 0.94); color: var(--seaorb-ink); border: 1px solid var(--seaorb-border);
+  box-shadow: 0 2px 8px rgba(8, 20, 26, 0.12); pointer-events: none;
+}
+.seaorb-splat3d-status[hidden] { display: none; }
+
+/* -- {pointcard}: interactive single-point habitat inspector (seaorb-pointcard.js) -- */
+
+.bd-article figure.seaorb-pointcard-live img.seaorb-pointcard-fallback { display: none; }
+.seaorb-pointcard {
+  border: 1px solid var(--seaorb-border); border-radius: 8px; padding: 0.85rem;
+  background: #fbfdfd; text-align: left;
+}
+.seaorb-pointcard-tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.75rem; }
+.seaorb-pointcard-tabs button {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  font: inherit; font-size: 0.85rem; font-weight: 600; padding: 0.32rem 0.75rem; border-radius: 999px;
+  cursor: pointer; border: 1px solid var(--seaorb-border); background: var(--seaorb-white); color: var(--seaorb-ink);
+}
+.seaorb-pointcard-tabs button:hover { background: var(--seaorb-current-bg); }
+.seaorb-pointcard-tabs button[aria-pressed="true"] {
+  background: var(--seaorb-accent); border-color: var(--seaorb-accent); color: var(--seaorb-white);
+}
+.seaorb-pointcard-dot {
+  width: 0.65rem; height: 0.65rem; border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.65);
+}
+.seaorb-pointcard-body { display: grid; grid-template-columns: minmax(180px, 0.85fr) minmax(0, 1.45fr); gap: 1rem; align-items: start; }
+.seaorb-pointcard-subhead { font-size: 0.82rem; font-weight: 700; color: var(--seaorb-ink); margin-bottom: 0.35rem; }
+.seaorb-pointcard-crop {
+  position: relative; aspect-ratio: 1 / 1; border-radius: 6px; overflow: hidden;
+  border: 1px solid var(--seaorb-border); background: #102026;
+}
+.bd-article .seaorb-pointcard-crop img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+.seaorb-pointcard-crop svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.seaorb-pointcard-map {
+  margin-top: 0.55rem; padding: 0.35rem 0.45rem; border-radius: 6px;
+  border: 1px solid var(--seaorb-border); background: #f1f6f5;
+}
+.seaorb-pointcard-map-lbl { font-size: 0.73rem; font-weight: 700; color: var(--seaorb-muted); margin-bottom: 0.15rem; }
+.seaorb-pointcard-map svg { display: block; width: 100%; height: 64px; }
+.seaorb-pointcard-kicker { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; color: var(--seaorb-accent); }
+.seaorb-pointcard-title { margin: 0.15rem 0 0.55rem; padding-bottom: 0.45rem; font-size: 1.08rem; font-weight: 800; color: var(--seaorb-ink); border-bottom: 1px solid var(--seaorb-border); }
+.seaorb-pointcard-bars-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.7rem; }
+.seaorb-pointcard-barhead { font-size: 0.78rem; font-weight: 700; color: var(--seaorb-ink); margin-bottom: 0.35rem; }
+.seaorb-pointcard-barrow { margin-bottom: 0.34rem; }
+.seaorb-pointcard-barlbl { display: flex; justify-content: space-between; gap: 0.3rem; font-size: 0.76rem; color: var(--seaorb-ink); line-height: 1.25; }
+.seaorb-pointcard-barpct { font-weight: 700; color: var(--seaorb-muted); font-variant-numeric: tabular-nums; }
+.seaorb-pointcard-track { height: 7px; border-radius: 999px; background: #e6eeec; overflow: hidden; margin-top: 0.14rem; }
+.seaorb-pointcard-fill { height: 100%; border-radius: 999px; transition: width 260ms ease; }
+.seaorb-pointcard-lang {
+  padding: 0.55rem 0.7rem; margin-bottom: 0.7rem; border-radius: 6px;
+  background: #f1f7f5; border: 1px solid #b9d4ce;
+}
+.seaorb-pointcard-lang-head { font-size: 0.75rem; font-weight: 700; color: var(--seaorb-accent); margin-bottom: 0.2rem; }
+.seaorb-pointcard-lang-text { margin: 0; padding: 0; border: 0; font-size: 0.88rem; font-style: italic; color: var(--seaorb-ink); line-height: 1.4; }
+.seaorb-pointcard-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; }
+.seaorb-pointcard-cell {
+  padding: 0.42rem 0.5rem; border-radius: 6px; background: var(--seaorb-white); border: 1px solid var(--seaorb-border);
+}
+.seaorb-pointcard-ck { font-size: 0.7rem; font-weight: 700; color: var(--seaorb-muted); }
+.seaorb-pointcard-cv { font-size: 0.88rem; font-weight: 800; color: var(--seaorb-ink); margin: 0.08rem 0; }
+.seaorb-pointcard-cs { font-size: 0.7rem; color: var(--seaorb-muted); line-height: 1.25; }
+.seaorb-pointcard-cell.is-masked { border-color: #d99b8a; background: #fff7f5; }
+/* Upgraded single-frame 360 segmentation inspector ({pointcard} v2) */
+.seaorb-pc-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 0.55rem 0.9rem; margin-bottom: 0.55rem; padding-bottom: 0.55rem;
+  border-bottom: 1px solid var(--seaorb-border);
+}
+.seaorb-pc-ctrl-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem; }
+.seaorb-pc-btn {
+  padding: 0.3rem 0.68rem; border: 1px solid var(--seaorb-border); border-radius: 6px;
+  background: var(--seaorb-white); color: var(--seaorb-ink);
+  font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+}
+.seaorb-pc-btn.is-active { background: var(--seaorb-accent); border-color: var(--seaorb-accent); color: #fff; }
+.seaorb-pc-slider-wrap { display: inline-flex; align-items: center; gap: 0.42rem; font-size: 0.78rem; color: var(--seaorb-muted); font-weight: 700; }
+.seaorb-pc-slider { width: 108px; accent-color: var(--seaorb-accent); cursor: pointer; }
+.seaorb-pc-slider-val { min-width: 2.3rem; text-align: right; font-variant-numeric: tabular-nums; color: var(--seaorb-ink); }
+.seaorb-pc-seg-group { display: inline-flex; border: 1px solid var(--seaorb-border); border-radius: 6px; overflow: hidden; }
+.seaorb-pc-pill {
+  padding: 0.28rem 0.68rem; border: 0; background: var(--seaorb-white); color: var(--seaorb-ink);
+  font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+}
+.seaorb-pc-pill + .seaorb-pc-pill { border-left: 1px solid var(--seaorb-border); }
+.seaorb-pc-pill.is-active { background: var(--seaorb-accent); color: #fff; }
+.seaorb-pc-jumps { display: flex; flex-wrap: wrap; align-items: center; gap: 0.38rem; margin-bottom: 0.65rem; }
+.seaorb-pc-jumps-lbl { font-size: 0.75rem; font-weight: 700; color: var(--seaorb-muted); margin-right: 0.15rem; }
+.seaorb-pc-jump {
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  padding: 0.22rem 0.56rem; border: 1px solid var(--seaorb-border); border-radius: 999px;
+  background: var(--seaorb-white); color: var(--seaorb-ink);
+  font: inherit; font-size: 0.76rem; font-weight: 600; cursor: pointer;
+}
+.seaorb-pc-jump:hover { border-color: var(--seaorb-accent); }
+.seaorb-pc-jump.is-active { background: #e8f4f1; border-color: var(--seaorb-accent); color: var(--seaorb-accent); font-weight: 700; }
+.seaorb-pc-grid { display: grid; grid-template-columns: minmax(260px, 1.18fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.seaorb-pc-stage {
+  position: relative; border-radius: 7px; overflow: hidden;
+  border: 1px solid var(--seaorb-border); background: #0f2027;
+}
+.seaorb-pc-canvas { display: block; width: 100%; height: auto; touch-action: none; user-select: none; }
+.seaorb-pc-zoom {
+  position: absolute; right: 0.5rem; bottom: 0.5rem;
+  display: inline-flex; gap: 0.22rem;
+}
+.seaorb-pc-zoom button {
+  padding: 0.16rem 0.48rem; border: 1px solid rgba(255,255,255,0.28); border-radius: 5px;
+  background: rgba(14, 28, 34, 0.72); color: #fff;
+  font: inherit; font-size: 0.76rem; font-weight: 700; cursor: pointer;
+}
+.seaorb-pc-zoom button:hover { background: rgba(4, 91, 76, 0.9); }
+.seaorb-pc-legend {
+  display: flex; flex-wrap: wrap; gap: 0.25rem 0.48rem; margin-top: 0.45rem;
+  font-size: 0.71rem; color: var(--seaorb-muted); font-weight: 600;
+}
+.seaorb-pc-leg-item {
+  display: inline-flex; align-items: center; gap: 0.26rem;
+  padding: 0.08rem 0.34rem; border-radius: 4px; border: 1px solid transparent;
+}
+.seaorb-pc-leg-item.is-hi {
+  background: #e7f3f0; border-color: var(--seaorb-accent); color: var(--seaorb-ink); font-weight: 700;
+}
+.seaorb-pc-leg-sw { width: 9px; height: 9px; border-radius: 2px; display: inline-block; flex-shrink: 0; }
+.seaorb-pc-title-wrap { display: flex; align-items: center; gap: 0.45rem; margin: 0.15rem 0 0.5rem; padding-bottom: 0.42rem; border-bottom: 1px solid var(--seaorb-border); }
+.seaorb-pc-title-wrap .seaorb-pointcard-title { margin: 0; padding: 0; border: 0; font-size: 1.04rem; }
+.seaorb-pc-title-sw { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.18); }
+.seaorb-pc-barname { display: inline-flex; align-items: center; gap: 0.32rem; }
+.seaorb-pc-bar-dot { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+.seaorb-pc-barblock { margin-bottom: 0.58rem; }
+.seaorb-pc-attrgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; margin-bottom: 0.6rem; }
+.seaorb-pc-attrgrid .seaorb-pointcard-cv { font-size: 0.82rem; }
+.seaorb-pc-embbox { margin-bottom: 0; }
+.seaorb-pc-emb-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.25rem; }
+.seaorb-pc-emb-top .seaorb-pointcard-lang-head { margin: 0; }
+.seaorb-pc-spark { display: inline-flex; align-items: flex-end; gap: 2px; height: 18px; padding: 2px 4px; background: rgba(255,255,255,0.75); border-radius: 4px; border: 1px solid #cce0db; }
+.seaorb-pc-spark-bar { width: 3px; border-radius: 1px; transition: height 140ms ease, background-color 140ms ease; }
+.seaorb-pc-emb-sub { margin-top: 0.42rem; padding-top: 0.38rem; border-top: 1px solid #cce0db; font-size: 0.74rem; line-height: 1.38; color: var(--seaorb-muted); }
+.seaorb-pc-emb-line { margin-bottom: 0.2rem; }
+.seaorb-pc-emb-line:last-child { margin-bottom: 0; }
+.seaorb-pc-emb-line strong { color: var(--seaorb-ink); }
+.seaorb-pc-scene {
+  margin-top: 0.65rem; padding: 0.55rem 0.68rem; border-radius: 6px;
+  background: var(--seaorb-white); border: 1px solid var(--seaorb-border);
+  font-size: 0.76rem; line-height: 1.42;
+}
+.seaorb-pc-scene-head { cursor: pointer; font-weight: 700; color: var(--seaorb-accent); font-size: 0.77rem; }
+.seaorb-pc-scene-chips { display: flex; flex-wrap: wrap; gap: 0.28rem; margin: 0.42rem 0 0.45rem; }
+.seaorb-pc-chip {
+  padding: 0.12rem 0.42rem; border-radius: 999px; background: #f2f6f5; border: 1px solid var(--seaorb-border);
+  font-size: 0.71rem; font-weight: 600; color: var(--seaorb-ink);
+}
+.seaorb-pc-chip.is-hi { background: #e8f4f1; border-color: #9ec9bf; color: var(--seaorb-accent); font-weight: 700; }
+.seaorb-pc-scene-row { margin-bottom: 0.22rem; color: var(--seaorb-muted); }
+.seaorb-pc-scene-row:last-child { margin-bottom: 0; }
+.seaorb-pc-scene-k { font-weight: 700; color: var(--seaorb-ink); }
+@media (max-width: 720px) {
+  .seaorb-pointcard-body,
+  .seaorb-pc-grid { grid-template-columns: 1fr; }
+  .seaorb-pointcard-bars-grid { grid-template-columns: 1fr; }
+  .seaorb-pointcard-meta,
+  .seaorb-pc-attrgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media print {
+  .bd-article .seaorb-scene3d,
+  .bd-article .seaorb-splat3d,
+  .bd-article .seaorb-pointcard { display: none; }
+  .bd-article figure.seaorb-scene3d-live img.seaorb-scene3d-fallback,
+  .bd-article figure.seaorb-splat3d-live img.seaorb-splat3d-fallback,
+  .bd-article figure.seaorb-pointcard-live img.seaorb-pointcard-fallback { display: block; }
+}
