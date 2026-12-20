@@ -109,6 +109,13 @@ Then exactly one `# Title`, in sentence case.
   shows the frame with the part a 90° camera would see outlined, and that
   view, which the reader drags or aims by clicking the frame. Readers without
   scripts see the image. `SOURCES.md` lists the frame too.
+- **Dense pixel maps a reader can inspect**: a `{densemap}` block is a figure
+  whose image is the static fallback as it prints, plus `:data:`, a validated
+  JSON file in the post's folder, and `:frames:`, the space-separated frame
+  images in the post's folder. The site's own script (`theme/static/seaorb-densemap.js`)
+  renders smooth interactive overlays and per-pixel readouts entirely client-side
+  without fetching external assets or setting cookies. Readers without scripts
+  see the fallback image. `SOURCES.md` lists the JSON and every frame.
 - **Citations**: entries in the post's `refs.bib`, keys starting with the
   slug, cited with `` {cite:p}`key` ``, and a `## References` section holding
   a `{bibliography}` block with `:filter: docname in docnames`.

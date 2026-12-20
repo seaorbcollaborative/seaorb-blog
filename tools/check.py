@@ -33,15 +33,15 @@ MAX_WIDTH = 2400
 SUMMARY_MAX = 300
 
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg"}
-# A CSV only as the numbers of a {chart} (theme/seaorb_blog.py), listed in SOURCES.md.
-DATA_EXT = {".csv"}
+# A CSV for a {chart} or validated JSON for a {densemap} (theme/seaorb_blog.py), listed in SOURCES.md.
+DATA_EXT = {".csv", ".json"}
 POST_EXT = IMAGE_EXT | DATA_EXT | {".md", ".bib"}
 # The post authors copy; checked like a post, but its header names no real
 # author or category.
 TEMPLATE_DIR = "post-template"
 SITE_EXT = {".md", ".yml", ".yaml", ".py", ".txt", ".in", ".html", ".css", ".js", ".svg", ".bib", ".sh"}
 SITE_NAMES = {"Makefile", "LICENSE", "_headers", "CODEOWNERS", "pre-push", ".gitignore", ".gitattributes"}
-TEXT_EXT = {".md", ".yml", ".yaml", ".py", ".txt", ".in", ".html", ".css", ".js", ".bib", ".sh", ".svg", ".csv"}
+TEXT_EXT = {".md", ".yml", ".yaml", ".py", ".txt", ".in", ".html", ".css", ".js", ".bib", ".sh", ".svg", ".csv", ".json"}
 
 # Server code on the blog's host would receive SeaOrb's sign-in cookie.
 SERVER_CODE = {"functions", "_worker.js", "_routes.json", "_redirects", "wrangler.toml", "wrangler.json", "wrangler.jsonc"}
@@ -325,7 +325,7 @@ def svg_problems(data: bytes) -> list[str]:
 
 FRONT = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 IMAGE_REF = re.compile(r"!\[([^\]]*)\]\(\s*<?([^)\s>]+)")
-DIRECTIVE_REF = re.compile(r"^([ \t]*)(`{3,}|:{3,})\s*\{(figure|image|chart|view360)\}\s+(\S+)\s*$", re.M)
+DIRECTIVE_REF = re.compile(r"^([ \t]*)(`{3,}|:{3,})\s*\{(figure|image|chart|view360|densemap)\}\s+(\S+)\s*$", re.M)
 
 
 def load_yaml(source, path: str, problems: Problems):
@@ -470,12 +470,21 @@ def check_images(folder, files, text, source, problems) -> None:
             if not erp:
                 problems.add(f"{folder}/index.md", f"view360 {target} needs :erp: naming the 360 frame in the post's folder")
             used.update(erp)
+        if m.group(3) == "densemap":
+            dm_data = [o.split(None, 1)[1] for o in options if o.startswith(":data:") and len(o.split()) == 2]
+            if not dm_data or not all(d.endswith(".json") for d in dm_data):
+                problems.add(f"{folder}/index.md", f"densemap {target} needs :data: naming a .json file in the post's folder")
+            used_data.update(dm_data)
+            dm_fr = [f for o in options if o.startswith(":frames:") for f in o.split()[1:]]
+            if not dm_fr:
+                problems.add(f"{folder}/index.md", f"densemap {target} needs :frames: listing images in the post's folder")
+            used.update(dm_fr)
     for target in sorted(used):
         if "/" in target or target not in images:
             problems.add(f"{folder}/index.md", f"image {target} must be a file in the post's own folder")
     for target in sorted(used_data):
         if "/" in target or target not in data_files:
-            problems.add(f"{folder}/index.md", f"chart data {target} must be a .csv file in the post's own folder")
+            problems.add(f"{folder}/index.md", f"data {target} must be a supported data file in the post's own folder")
     for name in sorted((images - used) | (data_files - used_data)):
         problems.add(f"{folder}/{name}", "not used by the post; remove it")
     if images or data_files:

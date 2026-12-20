@@ -709,6 +709,8 @@ def setup(app: Sphinx) -> dict:
                  latex=(_skip_node, None))
     app.add_directive("chart", Chart)
     app.add_directive("view360", View360)
+    from densemap_directive import register_densemap
+    register_densemap(app, chart_data)
     app.add_node(view360_frame, html=(_visit_view360_frame, _depart_view360_frame),
                  text=(_skip_node, None), latex=(_skip_node, None))
     app.connect("html-page-context", _chart_script)
@@ -728,6 +730,6 @@ def setup(app: Sphinx) -> dict:
     app.connect("html-page-context", _drop_page_scripts, priority=900)
     app.connect("build-finished", _write_headers)
     # Raised whenever the nodes this extension leaves in a document change, so
-    # an incremental build reads every post again (2: the viewer's frame in
-    # a <template>).
-    return {"env_version": 2, "parallel_read_safe": True, "parallel_write_safe": True}
+    # an incremental build reads every post again (3: {densemap} interactive
+    # pixel maps).
+    return {"env_version": 3, "parallel_read_safe": True, "parallel_write_safe": True}
