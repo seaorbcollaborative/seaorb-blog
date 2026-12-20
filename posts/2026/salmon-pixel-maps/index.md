@@ -1,7 +1,7 @@
 ---
 date: 2026-12-20
 author: weertman
-category: Computer Vision
+category: Computer Vision for Animals
 summary: An early demonstration of real-time pixel-level salmonid species, individual fish instances, 10-region anatomy, continuous depth, 3D surface normals and semantic habitat maps built from a carefully sampled 790-frame labeled training set.
 tags: salmon, computer vision, fish anatomy, underwater video, habitat mapping, 3d geometry
 ---
