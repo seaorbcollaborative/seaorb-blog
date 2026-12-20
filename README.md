@@ -125,13 +125,20 @@ Then exactly one `# Title`, in sentence case.
   masks). `seaorb-pointcard.js` lets readers drag a crosshair across the
   360 frame to inspect live class probabilities, ecological attributes and
   language descriptions. `SOURCES.md` lists the JSON and images.
+- **Dense pixel maps a reader can inspect**: a `{densemap}` block is a figure
+  whose image is the static fallback as it prints, plus `:data:`, a validated
+  JSON file in the post's folder, and `:frames:`, the space-separated frame
+  images in the post's folder. The site's own script (`theme/static/seaorb-densemap.js`)
+  renders smooth interactive overlays and per-pixel readouts entirely client-side
+  without fetching external assets or setting cookies. Readers without scripts
+  see the fallback image. `SOURCES.md` lists the JSON and every frame.
 - **Citations**: entries in the post's `refs.bib`, keys starting with the
   slug, cited with `` {cite:p}`key` ``, and a `## References` section holding
   a `{bibliography}` block with `:filter: docname in docnames`.
 - **Not allowed**: raw HTML that runs or loads anything, `{raw}`, `{include}`
   or `{math}` blocks (no math yet), images from other sites, video, PDF,
   notebooks, archives, or data files that do not belong to a `{chart}`,
-  `{scene3d}`, `{splat3d}` or `{pointcard}` block.
+  `{scene3d}`, `{splat3d}`, `{pointcard}` or `{densemap}` block.
 
 If something private is pushed by mistake, tell the owner at once; deleting
 the branch is not enough.

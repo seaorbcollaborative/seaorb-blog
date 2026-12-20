@@ -33,8 +33,8 @@ MAX_WIDTH = 2400
 SUMMARY_MAX = 300
 
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg"}
-# A CSV for {chart}, JSON for {scene3d}/{splat3d}/{pointcard}, and SOGS v1
-# .splatbin (<= 5 MiB) for {splat3d}/{scene3d}, each listed in SOURCES.md.
+# A CSV for {chart}, JSON for {scene3d}/{splat3d}/{pointcard}/{densemap}, and
+# SOGS v1 .splatbin (<= 5 MiB) for {splat3d}/{scene3d}, each listed in SOURCES.md.
 DATA_EXT = {".csv", ".json", ".splatbin"}
 POST_EXT = IMAGE_EXT | DATA_EXT | {".md", ".bib"}
 # The post authors copy; checked like a post, but its header names no real
@@ -328,7 +328,7 @@ def svg_problems(data: bytes) -> list[str]:
 
 FRONT = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 IMAGE_REF = re.compile(r"!\[([^\]]*)\]\(\s*<?([^)\s>]+)")
-DIRECTIVE_REF = re.compile(r"^([ \t]*)(`{3,}|:{3,})\s*\{(figure|image|chart|view360|scene3d|splat3d|pointcard)\}\s+(\S+)\s*$", re.M)
+DIRECTIVE_REF = re.compile(r"^([ \t]*)(`{3,}|:{3,})\s*\{(figure|image|chart|view360|scene3d|splat3d|pointcard|densemap)\}\s+(\S+)\s*$", re.M)
 
 
 def load_yaml(source, path: str, problems: Problems):
@@ -500,6 +500,15 @@ def check_images(folder, files, text, source, problems) -> None:
             if not erp:
                 problems.add(f"{folder}/index.md", f"view360 {target} needs :erp: naming the 360 frame in the post's folder")
             used.update(erp)
+        if m.group(3) == "densemap":
+            dm_data = [o.split(None, 1)[1] for o in options if o.startswith(":data:") and len(o.split()) == 2]
+            if not dm_data or not all(d.endswith(".json") for d in dm_data):
+                problems.add(f"{folder}/index.md", f"densemap {target} needs :data: naming a .json file in the post's folder")
+            used_data.update(dm_data)
+            dm_fr = [f for o in options if o.startswith(":frames:") for f in o.split()[1:]]
+            if not dm_fr:
+                problems.add(f"{folder}/index.md", f"densemap {target} needs :frames: listing images in the post's folder")
+            used.update(dm_fr)
     for target in sorted(used):
         if "/" in target or target not in images:
             problems.add(f"{folder}/index.md", f"image {target} must be a file in the post's own folder")
