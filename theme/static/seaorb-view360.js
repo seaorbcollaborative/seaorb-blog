@@ -54,6 +54,36 @@
     return { f: f, r: r, u: u };
   }
 
+  // Outline SVG path of a perspective camera of (fov, aspect) aimed at (yaw, pitch).
+  function outlinePath(yaw, pitch, fov, aspect) {
+    var b = basis(yaw, pitch);
+    var t = Math.tan(fov / 2 * RAD), ta = t * aspect;
+    var n = 24, edge = [], i;
+    for (i = 0; i < n; i += 1) edge.push([-1 + 2 * i / n, 1]);
+    for (i = 0; i < n; i += 1) edge.push([1, 1 - 2 * i / n]);
+    for (i = 0; i < n; i += 1) edge.push([1 - 2 * i / n, -1]);
+    for (i = 0; i <= n; i += 1) edge.push([-1, -1 + 2 * i / n]);
+    var pts = edge.map(function (s) {
+      var X = s[0] * t, Y = s[1] * ta;
+      var d = [b.f[0] + X * b.r[0] + Y * b.u[0], b.f[1] + X * b.r[1] + Y * b.u[1], b.f[2] + X * b.r[2] + Y * b.u[2]];
+      var len = Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+      return [Math.atan2(d[0], d[2]) / RAD, Math.asin(d[1] / len) / RAD];
+    });
+    var path = "M" + pts[0][0].toFixed(2) + " " + (-pts[0][1]).toFixed(2);
+    for (i = 1; i < pts.length; i += 1) {
+      var a = pts[i - 1], c = pts[i];
+      if (Math.abs(c[0] - a[0]) > 180) {
+        var side = a[0] > 0 ? 180 : -180;
+        var cx = c[0] + (side > 0 ? 360 : -360);
+        var k = (side - a[0]) / (cx - a[0]);
+        var y = -(a[1] + k * (c[1] - a[1]));
+        path += "L" + side + " " + y.toFixed(2) + "M" + (-side) + " " + y.toFixed(2);
+      }
+      path += "L" + c[0].toFixed(2) + " " + (-c[1]).toFixed(2);
+    }
+    return path;
+  }
+
   function Viewer(figure, data, frame) {
     var self = this;
     this.data = data;
@@ -100,7 +130,37 @@
     for (var lon = -150; lon <= 150; lon += 30) {
       svg("line", { x1: lon, x2: lon, y1: -90, y2: 90, "vector-effect": "non-scaling-stroke" }, grid);
     }
-    this.outline = svg("path", { fill: "none", stroke: ACCENT, "stroke-width": 2.5, "stroke-linejoin": "round",
+    // Draw all preset rig view footprints simultaneously so the dragged viewport sits in context.
+    var skippedSet = {};
+    (data.skipped || []).forEach(function (nm) { skippedSet[nm] = true; });
+    if (data.views && data.views.length > 1) {
+      var presetsG = svg("g", { class: "seaorb-view360-presets" }, overlay);
+      data.views.forEach(function (v) {
+        var isSkip = !!skippedSet[v.name];
+        var attrs = {
+          d: outlinePath(v.yaw, v.pitch, data.fov, 1.0),
+          fill: "none",
+          stroke: isSkip ? "rgba(235, 242, 240, 0.72)" : "rgba(224, 152, 36, 0.88)",
+          "stroke-width": isSkip ? 1.5 : 1.8,
+          "stroke-linejoin": "round",
+          "vector-effect": "non-scaling-stroke"
+        };
+        if (isSkip) attrs["stroke-dasharray"] = "5 3";
+        svg("path", attrs, presetsG);
+        var lbl = tag("span", "seaorb-view360-vtag" + (isSkip ? " is-skipped" : ""), flat, v.name);
+        var lx = 50 + v.yaw / 3.6;
+        if (v.yaw === 180) lx = 96;
+        else if (v.yaw === -180) lx = 4;
+        var ly = 50 - v.pitch / 1.8;
+        if (v.pitch >= 85) ly = 6;
+        else if (v.pitch <= -85) ly = 94;
+        lbl.style.left = lx.toFixed(1) + "%";
+        lbl.style.top = ly.toFixed(1) + "%";
+      });
+    }
+    this.outlineHalo = svg("path", { fill: "none", stroke: "rgba(255, 255, 255, 0.92)", "stroke-width": 4.4,
+                                     "stroke-linejoin": "round", "vector-effect": "non-scaling-stroke" }, overlay);
+    this.outline = svg("path", { fill: "none", stroke: ACCENT, "stroke-width": 2.4, "stroke-linejoin": "round",
                                  "vector-effect": "non-scaling-stroke" }, overlay);
     this.dot = tag("span", "seaorb-view360-dot", flat);
     tag("span", "seaorb-view360-letter", flat, "a");
@@ -127,7 +187,8 @@
     // The views the caption names, where the reader is looking, and how.
     var controls = tag("div", "seaorb-view360-controls", root);
     this.buttons = data.views.map(function (v) {
-      var b = tag("button", "", controls, "View " + v.name);
+      var isSkip = !!skippedSet[v.name];
+      var b = tag("button", isSkip ? "is-skipped" : "", controls, isSkip ? (v.name + " (skipped)") : v.name);
       b.type = "button";
       b.addEventListener("click", function () { self.go(v.yaw, v.pitch, true); });
       return { view: v, button: b };
@@ -282,32 +343,9 @@
 
   // The outline, the dot, the letter, the buttons and the words.
   Viewer.prototype.update = function () {
-    var yaw = this.yaw, pitch = this.pitch, b = basis(yaw, pitch);
-    var t = Math.tan(this.fov / 2 * RAD), ta = t * this.aspect;
-    var n = 24, edge = [], i;
-    for (i = 0; i < n; i += 1) edge.push([-1 + 2 * i / n, 1]);
-    for (i = 0; i < n; i += 1) edge.push([1, 1 - 2 * i / n]);
-    for (i = 0; i < n; i += 1) edge.push([1 - 2 * i / n, -1]);
-    for (i = 0; i <= n; i += 1) edge.push([-1, -1 + 2 * i / n]);
-    var pts = edge.map(function (s) {
-      var X = s[0] * t, Y = s[1] * ta;
-      var d = [b.f[0] + X * b.r[0] + Y * b.u[0], b.f[1] + X * b.r[1] + Y * b.u[1], b.f[2] + X * b.r[2] + Y * b.u[2]];
-      var len = Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
-      return [Math.atan2(d[0], d[2]) / RAD, Math.asin(d[1] / len) / RAD];
-    });
-    // Break the outline where it crosses the frame's left and right edges.
-    var path = "M" + pts[0][0].toFixed(2) + " " + (-pts[0][1]).toFixed(2);
-    for (i = 1; i < pts.length; i += 1) {
-      var a = pts[i - 1], c = pts[i];
-      if (Math.abs(c[0] - a[0]) > 180) {
-        var side = a[0] > 0 ? 180 : -180;
-        var cx = c[0] + (side > 0 ? 360 : -360);
-        var k = (side - a[0]) / (cx - a[0]);
-        var y = -(a[1] + k * (c[1] - a[1]));
-        path += "L" + side + " " + y.toFixed(2) + "M" + (-side) + " " + y.toFixed(2);
-      }
-      path += "L" + c[0].toFixed(2) + " " + (-c[1]).toFixed(2);
-    }
+    var yaw = this.yaw, pitch = this.pitch;
+    var path = outlinePath(yaw, pitch, this.fov, this.aspect);
+    if (this.outlineHalo) this.outlineHalo.setAttribute("d", path);
     this.outline.setAttribute("d", path);
     this.dot.style.left = (50 + yaw / 3.6) + "%";
     this.dot.style.top = (50 - pitch / 1.8) + "%";
