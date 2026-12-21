@@ -190,7 +190,7 @@
   font-weight: 700;
 }
 
-/* Image + overlay canvas stage */
+/* Image + overlay canvas stage (pixel-accurate on landscape and portrait frames) */
 .seaorb-dm-stage-wrap {
   display: flex;
   justify-content: center;
@@ -202,6 +202,7 @@
 .seaorb-dm-stage {
   position: relative;
   display: inline-block;
+  line-height: 0;
   max-width: 100%;
   user-select: none;
   -webkit-user-select: none;
@@ -212,6 +213,7 @@
   max-height: 460px;
   width: auto;
   height: auto;
+  margin: 0;
   border-radius: 4px;
 }
 .seaorb-dm-stage canvas {

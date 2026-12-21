@@ -1,7 +1,7 @@
 """Drop-in Sphinx directive `{densemap}` for the SeaOrb Blog (theme/seaorb_blog.py).
 
 Follows the exact security and progressive-enhancement pattern of `{view360}`
-and `{chart}`:
+and `{scene3d}`:
   - The figure's main image is the static print / no-script fallback.
   - `:data:` names a schema-validated JSON file in the post's own folder
     (<= 4 MiB), embedded in a hidden `data-densemap` attribute so the script
@@ -67,7 +67,7 @@ def _validate_densemap(raw: bytes, n_frames: int) -> dict:
     req = {
         "v", "grid", "vgrid", "models", "sf_names", "sp_names",
         "anat_names", "anat_pal", "sf_pal", "clus_pal", "inst_pal",
-        "vis_names", "concepts", "frames",
+        "concepts", "frames",
     }
     missing = req - set(data)
     if missing:
