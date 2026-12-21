@@ -59,7 +59,7 @@ frame:
   color maps, live region clustering, pixel-to-pixel similarity search and
   open-vocabulary ecological concept search across the entire 360° sphere.
 
-```{figure} hero-six-views.webp
+```{figure} segv5-hero-six-views.webp
 :alt: Six panels of the same 360-degree underwater panorama of a red sea urchin reef. Panel a shows the original equirectangular panorama; panel b overlays 127-class fine living cover across urchins, coralline algae and kelp; panel c labels 57-class underlying substrate across consolidated rock, cobble and open water; panel d maps calibrated living certainty; panel e projects continuous semantic descriptions to RGB; panel f maps predicted living organism kind.
 :name: fig-segv5-hero
 
@@ -105,9 +105,9 @@ Things worth trying right away:
   reef*, or *Seagrass over rippled sand*—and click any retrieved description in
   the right-hand card to highlight matching areas across the entire 360° dive.
 
-```{densemap360} interactive-fallback.webp
+```{densemap360} segv5-interactive-fallback.webp
 :meta: explorer-meta.json
-:frames: frame-00.webp frame-01.webp frame-02.webp frame-03.webp frame-04.webp frame-05.webp frame-06.webp frame-07.webp frame-08.webp frame-09.webp
+:frames: segv5-frame-00.webp segv5-frame-01.webp segv5-frame-02.webp segv5-frame-03.webp segv5-frame-04.webp segv5-frame-05.webp segv5-frame-06.webp segv5-frame-07.webp segv5-frame-08.webp segv5-frame-09.webp
 :data: segv5-frame-00.json segv5-frame-01.json segv5-frame-02.json segv5-frame-03.json segv5-frame-04.json segv5-frame-05.json segv5-frame-06.json segv5-frame-07.json segv5-frame-08.json segv5-frame-09.json
 :alt: Interactive 360-degree 66-head ecological segmentation and semantic explorer across ten CC BY 4.0 Salish Sea underwater panoramas. Readers without scripts or on print see the static Red sea urchin reef panorama beside its fine living-cover map.
 :name: fig-segv5-explorer
@@ -137,7 +137,7 @@ continuous fine-sediment seafloor (Soft Fine Sediment (46%), Sea Surface (29%), 
 canyon wall**, coralline crust and anemones track the vertical rock walls
 (Hard / Consolidated Rock (45%), Water Column (19%), Sea Surface (16%)).
 
-```{figure} living-vs-substrate.webp
+```{figure} segv5-living-vs-substrate.webp
 :alt: Four rows of three panels comparing original 360-degree panoramas, fine living-cover segmentation and coarse underlying substrate segmentation across Pier pilings and sea lettuce, Encrusted sunken wreck, Seagrass and rippled sand, and Anemone canyon wall.
 :name: fig-segv5-living-substrate
 
@@ -157,7 +157,7 @@ dense language-aligned semantic embeddings at every ray, regions with similar
 ecological descriptions lock to coherent hues and partition cleanly under
 spherical clustering ({numref}`fig-segv5-semantic-fields`).
 
-```{figure} semantic-fields-360.webp
+```{figure} segv5-semantic-fields-360.webp
 :alt: Three rows of three panels showing original 360-degree panoramas, continuous semantic color maps and six-group spherical region clusters with discovered description keys for Bull kelp cathedral, Red sea urchin reef and Schooling bait ball.
 :name: fig-segv5-semantic-fields
 
@@ -178,7 +178,7 @@ bedrock, coarse rubble and water on **Sea cucumber & reef pinnacle**; and
 **Substrate visibility** flags where the seafloor is clearly exposed versus
 obscured by algae or distant turbidity on **Reef ridge & silver fish**.
 
-```{figure} attributes-and-certainty.webp
+```{figure} segv5-attributes-and-certainty.webp
 :alt: Three rows of three panels pairing original 360-degree panoramas, structured ecological attribute maps (ray surface, substrate material and substrate visibility) and calibrated living certainty maps across Sunlit kelp forest, Sea cucumber and reef pinnacle, and Reef ridge and silver fish.
 :name: fig-segv5-attributes
 
