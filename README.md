@@ -132,13 +132,22 @@ Then exactly one `# Title`, in sentence case.
   renders smooth interactive overlays and per-pixel readouts entirely client-side
   without fetching external assets or setting cookies. Readers without scripts
   see the fallback image. `SOURCES.md` lists the JSON and every frame.
+- **360° dense pixel maps a reader can look around in**: a `{densemap360}` block
+  pairs a static fallback image with `:meta:` (a small shared metadata JSON),
+  `:frames:` (space-separated equirectangular panoramas in the post's folder),
+  and `:data:` (matching per-frame prediction JSON files fetched lazily from
+  the same origin). `theme/static/seaorb-densemap360.js` renders both a 2:1
+  equirectangular panorama view and an interactive 360° rectilinear camera view
+  with aligned overlays and per-ray readouts, without external assets or
+  cookies. Readers without scripts see the fallback image. `SOURCES.md` lists
+  every JSON file and frame.
 - **Citations**: entries in the post's `refs.bib`, keys starting with the
   slug, cited with `` {cite:p}`key` ``, and a `## References` section holding
   a `{bibliography}` block with `:filter: docname in docnames`.
 - **Not allowed**: raw HTML that runs or loads anything, `{raw}`, `{include}`
   or `{math}` blocks (no math yet), images from other sites, video, PDF,
   notebooks, archives, or data files that do not belong to a `{chart}`,
-  `{scene3d}`, `{splat3d}`, `{pointcard}` or `{densemap}` block.
+  `{scene3d}`, `{splat3d}`, `{pointcard}`, `{densemap}` or `{densemap360}` block.
 
 If something private is pushed by mistake, tell the owner at once; deleting
 the branch is not enough.

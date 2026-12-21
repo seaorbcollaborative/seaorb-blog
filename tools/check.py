@@ -33,8 +33,8 @@ MAX_WIDTH = 2400
 SUMMARY_MAX = 300
 
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg"}
-# A CSV for {chart}, JSON for {scene3d}/{splat3d}/{pointcard}/{densemap}, and
-# SOGS v1 .splatbin (<= 5 MiB) for {splat3d}/{scene3d}, each listed in SOURCES.md.
+# A CSV for {chart}, JSON for {scene3d}/{splat3d}/{pointcard}/{densemap}/{densemap360},
+# and SOGS v1 .splatbin (<= 5 MiB) for {splat3d}/{scene3d}, each listed in SOURCES.md.
 DATA_EXT = {".csv", ".json", ".splatbin"}
 POST_EXT = IMAGE_EXT | DATA_EXT | {".md", ".bib"}
 # The post authors copy; checked like a post, but its header names no real
@@ -86,7 +86,7 @@ POST_PATTERNS = [
     ("an reStructuredText raw block", re.compile(r"^\s*\.\.\s+(?:raw|include)::", re.M)),
     ("math (not supported yet: it would load MathJax from a CDN)", re.compile(r"\{math\}|\$\$")),
     ("an image from another site", re.compile(
-        r"!\[[^\]]*\]\(\s*<?https?:|^[ \t]*(?:`{3,}|:{3,})\s*\{(?:figure|image|chart|view360|scene3d|splat3d|pointcard)\}\s+https?:", re.M | re.I)),
+        r"!\[[^\]]*\]\(\s*<?https?:|^[ \t]*(?:`{3,}|:{3,})\s*\{(?:figure|image|chart|view360|scene3d|splat3d|pointcard|densemap|densemap360)\}\s+https?:", re.M | re.I)),
 ]
 
 SVG_NS = "{http://www.w3.org/2000/svg}"
@@ -328,7 +328,7 @@ def svg_problems(data: bytes) -> list[str]:
 
 FRONT = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 IMAGE_REF = re.compile(r"!\[([^\]]*)\]\(\s*<?([^)\s>]+)")
-DIRECTIVE_REF = re.compile(r"^([ \t]*)(`{3,}|:{3,})\s*\{(figure|image|chart|view360|scene3d|splat3d|pointcard|densemap)\}\s+(\S+)\s*$", re.M)
+DIRECTIVE_REF = re.compile(r"^([ \t]*)(`{3,}|:{3,})\s*\{(figure|image|chart|view360|scene3d|splat3d|pointcard|densemap|densemap360)\}\s+(\S+)\s*$", re.M)
 
 
 def load_yaml(source, path: str, problems: Problems):
@@ -508,6 +508,19 @@ def check_images(folder, files, text, source, problems) -> None:
             dm_fr = [f for o in options if o.startswith(":frames:") for f in o.split()[1:]]
             if not dm_fr:
                 problems.add(f"{folder}/index.md", f"densemap {target} needs :frames: listing images in the post's folder")
+            used.update(dm_fr)
+        if m.group(3) == "densemap360":
+            dm_meta = [o.split(None, 1)[1] for o in options if o.startswith(":meta:") and len(o.split()) == 2]
+            dm_data = [d for o in options if o.startswith(":data:") for d in o.split()[1:]]
+            dm_fr = [f for o in options if o.startswith(":frames:") for f in o.split()[1:]]
+            if not dm_meta or not all(d.endswith(".json") for d in dm_meta):
+                problems.add(f"{folder}/index.md", f"densemap360 {target} needs :meta: naming a .json file in the post's folder")
+            if not dm_data or not all(d.endswith(".json") for d in dm_data):
+                problems.add(f"{folder}/index.md", f"densemap360 {target} needs :data: listing per-frame .json files")
+            if not dm_fr or len(dm_fr) != len(dm_data):
+                problems.add(f"{folder}/index.md", f"densemap360 {target} needs :frames: matching :data: count")
+            used_data.update(dm_meta)
+            used_data.update(dm_data)
             used.update(dm_fr)
     for target in sorted(used):
         if "/" in target or target not in images:
